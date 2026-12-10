@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
+  <meta name="theme-color" content="#050507" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Daily Nesa" />
+  <meta name="description" content="A little flower for Nesa, every day." />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="/icon-192.png" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="/styles.css" />
+  <title>دیلی نسا</title>
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div class="brand-mark" aria-label="لوگوی دیلی نسا"><img src="/logo.png" alt="لوگوی دیلی نسا" /></div>
+      <div class="day-meta"><span class="eyebrow">A LITTLE FLOWER FOR NESA</span><span id="day-count">DAY 01 / 30</span></div>
+    </header>
+
+    <section class="stage" aria-label="گل سه‌بعدی روز">
+      <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
+      <div id="scene" class="scene"></div>
+      <div class="scene-hint"><span class="drag-icon">✣</span><span>بچرخونش، از هر طرف نگاهش کن</span></div>
+      <div class="flower-caption"><span id="flower-number">01</span><span class="caption-line"></span><span id="flower-name">پیونی صورتی</span></div>
+    </section>
+
+    <footer class="bottom-bar">
+      <div class="date-note"><span class="tiny-dot"></span><span id="date-label">یه گل برای امروز، یه گل برای نسا</span></div>
+      <button id="letter-button" class="letter-button" type="button" aria-label="باز کردن نامه">
+        <span class="letter-icon"><svg viewBox="0 0 64 48" aria-hidden="true"><path d="M5 8.5 32 29 59 8.5v31A4.5 4.5 0 0 1 54.5 44h-45A4.5 4.5 0 0 1 5 39.5z"/><path d="m5 9 23.8 18.1a5.2 5.2 0 0 0 6.4 0L59 9"/></svg></span>
+        <span class="letter-copy"><strong>یه نامه کوچیک</strong><small>برای امروزت</small></span>
+        <span class="letter-arrow">↗</span>
+      </button>
+    </footer>
+  </main>
+
+  <div id="letter-modal" class="modal" aria-hidden="true">
+    <button class="modal-backdrop" data-close="true" aria-label="بستن نامه"></button>
+    <article class="letter-card" role="dialog" aria-modal="true" aria-labelledby="letter-title">
+      <button class="close-button" id="close-letter" aria-label="بستن">×</button>
+      <div class="letter-flower">✿</div>
+      <span class="letter-kicker">A NOTE FOR YOU · <span id="letter-day">01</span></span>
+      <h2 id="letter-title">یه چیزی برای امروزت</h2>
+      <p id="letter-message"></p>
+      <div class="letter-signoff">با کلی آرزوی قشنگ <span>♡</span></div>
+    </article>
+  </div>
+
+  <div id="loading" class="loading"><span class="loading-flower">✿</span><span>یه گل قشنگ داره آماده می‌شه...</span></div>
+  <script type="importmap">
+    {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}
+  </script>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>
