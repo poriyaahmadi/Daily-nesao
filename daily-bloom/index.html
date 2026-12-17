@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
-  <meta name="theme-color" content="#050507" />
+  <meta name="theme-color" content="#0b080d" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Daily Nesa" />
@@ -11,56 +11,113 @@
   <link rel="manifest" href="/manifest.webmanifest" />
   <link rel="apple-touch-icon" href="/icon-192.png" />
   <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="/styles.css" />
   <title>دیلی نسا</title>
 </head>
 <body>
   <main class="app-shell">
+    <div class="sky" aria-hidden="true"><i class="glow g1"></i><i class="glow g2"></i><i class="stars"></i></div>
+
     <header class="topbar">
-      <div class="brand-mark" aria-label="لوگوی دیلی نسا"><img src="/logo.png" alt="لوگوی دیلی نسا" /></div>
-      <div class="day-meta"><span class="eyebrow">A LITTLE FLOWER FOR NESA</span><span id="day-count">DAY 01 / 30</span></div>
+      <div class="brand">
+        <div class="brand-mark"><img src="/logo.png" alt="لوگوی دیلی نسا" /></div>
+        <div class="day-meta"><span class="eyebrow">DAILY NESA</span><span id="day-count">DAY 01 / 30</span></div>
+      </div>
+      <div class="top-actions">
+        <button id="sound-button" class="icon-button" type="button" aria-label="صدا"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
+        <button id="snap-button" class="icon-button" type="button" aria-label="عکس گرفتن از دسته‌گل"><svg viewBox="0 0 24 24"><path d="M4 8h3l2-2.5h6L17 8h3v11H4z"/><circle cx="12" cy="13" r="3.6"/></svg></button>
+        <button id="garden-button" class="icon-button" type="button" aria-label="باغ من"><svg viewBox="0 0 24 24"><path d="M12 21v-8"/><path d="M12 13c-4 0-6-2.5-6-6 3.5 0 6 2 6 6z"/><path d="M12 11c0-3.5 2.5-6 6-6 0 3.5-2 6-6 6z"/><path d="M6 21h12"/></svg></button>
+      </div>
     </header>
 
-    <section class="stage" aria-label="گل سه‌بعدی روز">
-      <div class="ambient ambient-one"></div><div class="ambient ambient-two"></div>
-      <div id="scene" class="scene"></div>
-      <section class="care-panel" aria-live="polite" aria-label="وضعیت مراقبت از گل">
-        <div class="care-panel-head"><span class="care-kicker">FLOWER CARE</span><span id="care-status" class="care-status">تشنه است</span></div>
-        <div class="care-progress-row"><strong id="care-percent">۰٪</strong><span id="care-stage">هنوز آب نخورده</span></div>
+    <section class="care-strip" aria-live="polite" aria-label="وضعیت مراقبت از گل">
+      <span id="care-status" class="care-status">تشنه است</span>
+      <div class="care-meter">
+        <div class="care-meter-row"><span id="care-stage">هنوز آب نخورده</span><strong id="care-percent">۰٪</strong></div>
         <div class="care-track"><span id="care-fill"></span></div>
-        <div class="care-foot"><span id="care-hint">با کمی آب، گل رو شاداب‌تر کن.</span><div class="care-actions"><button id="open-reward-note" class="badge-button reward-note-link" type="button" hidden>یادداشت جایزه</button><button id="badge-button" class="badge-button" type="button">نشان‌ها <b id="badge-count">۰</b></button></div></div>
-      </section>
-      <div class="scene-hint"><span class="drag-icon">✣</span><span>بچرخونش، از هر طرف نگاهش کن</span></div>
-      <div class="flower-caption"><span id="flower-number">01</span><span class="caption-line"></span><span id="flower-name">پیونی صورتی</span></div>
-      <div class="water-arc" id="water-arc" aria-hidden="true"><svg viewBox="0 0 400 300" preserveAspectRatio="none"><defs><linearGradient id="water-gradient" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d8fbff"/><stop offset=".55" stop-color="#6cc9ed"/><stop offset="1" stop-color="#b9efff"/></linearGradient></defs><path class="water-path" d="M382 276 C355 188 319 120 250 112 S156 122 127 164"/><path class="water-path-glow" d="M382 276 C355 188 319 120 250 112 S156 122 127 164"/></svg></div>
-      <div class="water-station">
-        <button id="water-button" class="watering-trigger" type="button" aria-label="از نسا بخواه به گل آب بده">
-          <span class="watering-trigger-icon">♡</span>
-          <span class="water-copy"><strong id="water-button-title">نسا، به گل آب بده</strong><small id="water-button-subtitle">برای مراقبت از گل لمس کن</small></span>
-        </button>
-        <div class="water-dose" id="water-dose">۰ / ۴</div>
       </div>
+      <button id="badge-button" class="chip-button" type="button" aria-label="نشان‌ها">✦ <b id="badge-count">۰</b></button>
+      <button id="open-reward-note" class="chip-button reward-chip" type="button" hidden>یادداشت ♡</button>
+      <span id="care-hint" class="sr-only"></span>
     </section>
 
-    <footer class="bottom-bar">
-      <div class="date-note"><span class="tiny-dot"></span><span id="date-label">یه گل برای امروز، یه گل برای نسا</span></div>
-      <button id="letter-button" class="letter-button" type="button" aria-label="باز کردن نامه">
-        <span class="letter-icon"><svg viewBox="0 0 64 48" aria-hidden="true"><path d="M5 8.5 32 29 59 8.5v31A4.5 4.5 0 0 1 54.5 44h-45A4.5 4.5 0 0 1 5 39.5z"/><path d="m5 9 23.8 18.1a5.2 5.2 0 0 0 6.4 0L59 9"/></svg></span>
-        <span class="letter-copy"><strong>یه نامه کوچیک</strong><small>برای امروزت</small></span>
-        <span class="letter-arrow">↗</span>
+    <section class="stage" aria-label="دسته‌گل سه‌بعدی روز">
+      <div id="scene" class="scene"></div>
+      <div class="scene-hint"><span class="drag-icon">⟲</span><span>بچرخونش، از هر طرف نگاهش کن</span></div>
+    </section>
+
+    <footer class="dock">
+      <button id="flower-info-button" class="flower-caption" type="button" aria-label="درباره گل امروز">
+        <span id="flower-number" class="num">01</span>
+        <span class="caption-copy"><strong id="flower-name">پیونی صورتی</strong><small id="flower-en">Pink Peony</small></span>
+        <span class="info-dot">i</span>
       </button>
+      <div class="next-line"><span class="tiny-dot"></span><span id="date-label">یه گل برای امروز، یه گل برای نسا</span><span class="sep">·</span><span id="countdown">گل بعدی ۰۰:۰۰</span></div>
+      <div class="dock-actions">
+        <button id="water-button" class="water-button" type="button" aria-label="از نسا بخواه به گل آب بده">
+          <span class="water-icon"><svg viewBox="0 0 32 32"><path d="M6 14h13v9a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"/><path d="M19 16l7-6"/><path d="M24.5 8.5l3 3"/><path d="M9 14a4 4 0 0 1 8 0"/></svg></span>
+          <span class="water-copy"><strong id="water-button-title">نسا، به گل آب بده</strong><small id="water-button-subtitle">بذار نسا خودش از گل مراقبت کنه</small></span>
+          <span id="water-dose" class="water-dose">۰ / ۴</span>
+        </button>
+        <button id="letter-button" class="letter-button" type="button" aria-label="باز کردن نامه">
+          <svg viewBox="0 0 64 48" aria-hidden="true"><path d="M5 8.5 32 29 59 8.5v31A4.5 4.5 0 0 1 54.5 44h-45A4.5 4.5 0 0 1 5 39.5z"/><path d="m5 9 23.8 18.1a5.2 5.2 0 0 0 6.4 0L59 9"/></svg>
+          <span>نامه</span>
+        </button>
+      </div>
     </footer>
   </main>
 
-  <div id="letter-modal" class="modal" aria-hidden="true">
+  <!-- Opening: a little delivery note before the bouquet is revealed. -->
+  <div id="intro" class="intro" aria-hidden="true">
+    <div class="intro-card">
+      <div class="intro-seal">✿</div>
+      <span class="intro-kicker" id="intro-day">DAY 01 · A FLOWER FOR YOU</span>
+      <h1>یه دسته‌گل تازه برات رسیده</h1>
+      <p>نسا، امروز یه <b id="intro-flower">گل</b> قشنگ منتظرته.</p>
+      <button id="intro-open" class="intro-open" type="button">بازش کن ♡</button>
+    </div>
+  </div>
+
+  <div id="letter-modal" class="modal letter-modal" aria-hidden="true">
     <button class="modal-backdrop" data-close="true" aria-label="بستن نامه"></button>
-    <article class="letter-card" role="dialog" aria-modal="true" aria-labelledby="letter-title">
-      <button class="close-button" id="close-letter" aria-label="بستن">×</button>
-      <div class="letter-flower">✿</div>
-      <span class="letter-kicker">A NOTE FOR YOU · <span id="letter-day">01</span></span>
-      <h2 id="letter-title">یه چیزی برای امروزت</h2>
-      <p id="letter-message"></p>
-      <div class="letter-signoff">با کلی آرزوی قشنگ <span>♡</span></div>
+    <div class="envelope" role="dialog" aria-modal="true" aria-labelledby="letter-title">
+      <div class="env-back"></div>
+      <article class="letter-card">
+        <button class="close-button" id="close-letter" aria-label="بستن">×</button>
+        <div class="letter-flower">✿</div>
+        <span class="letter-kicker">A NOTE FOR YOU · <span id="letter-day">01</span></span>
+        <h2 id="letter-title">یه چیزی برای امروزت</h2>
+        <p id="letter-message"></p>
+        <div class="letter-signoff">با کلی آرزوی قشنگ <span>♡</span></div>
+      </article>
+      <div class="env-front"></div>
+      <div class="env-flap"></div>
+    </div>
+  </div>
+
+  <div id="info-modal" class="modal sheet-modal" aria-hidden="true">
+    <button class="modal-backdrop" data-close-info="true" aria-label="بستن"></button>
+    <article class="sheet" role="dialog" aria-modal="true" aria-labelledby="info-title">
+      <div class="sheet-grip"></div>
+      <div class="info-swatch" id="info-swatch"></div>
+      <span class="letter-kicker" id="info-en">PINK PEONY</span>
+      <h2 id="info-title">پیونی صورتی</h2>
+      <p id="info-meaning"></p>
+      <div class="info-foot"><span>گل روز <b id="info-day">۱</b> از ۳۰</span><button class="chip-button dark" id="close-info" type="button">باشه ♡</button></div>
+    </article>
+  </div>
+
+  <div id="garden-modal" class="modal sheet-modal" aria-hidden="true">
+    <button class="modal-backdrop" data-close-garden="true" aria-label="بستن"></button>
+    <article class="sheet garden-sheet" role="dialog" aria-modal="true" aria-labelledby="garden-title">
+      <div class="sheet-grip"></div>
+      <span class="letter-kicker">NESA'S GARDEN</span>
+      <h2 id="garden-title">باغ ۳۰ روزه‌ی نسا</h2>
+      <p class="garden-summary" id="garden-summary"></p>
+      <div class="garden-grid" id="garden-grid"></div>
+      <div class="garden-legend"><span><i class="lg bloomed"></i>شکوفا شده</span><span><i class="lg received"></i>رسیده</span><span><i class="lg locked"></i>در راه</span></div>
+      <button class="chip-button dark wide" id="close-garden" type="button">بستن</button>
     </article>
   </div>
 

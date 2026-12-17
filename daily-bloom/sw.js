@@ -1,5 +1,20 @@
-const CACHE='daily-nesa-shell-v10-nesa-gardener-journey';
-const SHELL=['/','/index.html','/styles.css','/app.js','/manifest.webmanifest','/logo.png','/favicon.svg','/icon-192.png','/icon-512.png'];
+const CACHE='daily-nesa-shell-v11-real-bloom';
+const LIBS='daily-nesa-libs-v1';
+const SHELL=['/','/index.html','/styles.css','/app.js','/js/data.js','/js/geometry.js','/js/flowers.js','/js/species.js','/js/bouquet.js','/js/stage.js','/js/character.js','/manifest.webmanifest','/logo.png','/favicon.svg','/icon-192.png','/icon-512.png'];
+// Versioned library files from the CDN never change, so they are served cache-first (works offline after the first visit).
+const IMMUTABLE=/^https:\/\/(cdn\.jsdelivr\.net\/npm\/three@|fonts\.gstatic\.com\/)/;
+
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE).then(cache=>cache.addAll(SHELL)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('daily-nesa-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
-self.addEventListener('fetch',event=>{const req=event.request,url=new URL(req.url);if(url.origin!==location.origin||req.method!=='GET')return;event.respondWith(fetch(req).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(req,copy));}return response;}).catch(()=>caches.match(req).then(cached=>cached||caches.match('/index.html'))));});
+self.addEventListener('fetch',event=>{
+  const req=event.request;if(req.method!=='GET')return;
+  const url=new URL(req.url);
+  if(IMMUTABLE.test(req.url)){
+    event.respondWith(caches.open(LIBS).then(async cache=>{const hit=await cache.match(req);if(hit)return hit;const res=await fetch(req);if(res.ok||res.type==='opaque')cache.put(req,res.clone());return res;}));
+    return;
+  }
+  if(url.origin!==location.origin)return;
+  // App files: always revalidate with the server, fall back to the cache offline.
+  event.respondWith(fetch(req,{cache:'no-cache'}).then(response=>{if(response.ok){const copy=response.clone();caches.open(CACHE).then(cache=>cache.put(req,copy));}return response;})
+    .catch(()=>caches.match(req).then(cached=>cached||caches.match('/index.html'))));
+});
