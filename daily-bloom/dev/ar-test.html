@@ -1,0 +1,67 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>AR export test</title>
+<style>body{margin:0;background:#1b151c;color:#eee;font:12px/1.4 monospace}#views{display:flex}canvas{width:50vw;height:70vh;display:block}#log{white-space:pre-wrap;padding:8px}a{color:#f9c}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+</head><body>
+<div id="views"></div><div id="log"></div>
+<script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {USDZLoader} from 'three/addons/loaders/USDZLoader.js';
+import {unzipSync,strFromU8} from 'three/addons/libs/fflate.module.js';
+import {buildBouquet} from '../js/bouquet.js';
+import {flowers} from '../js/data.js';
+import {bouquetToUSDZ,arSupported} from '../js/ar.js';
+
+const q=new URLSearchParams(location.search);
+const id=q.get('flower')||'peony';
+const log=s=>{document.getElementById('log').textContent+=s+'\n';console.log(s);};
+const flower=flowers.find(f=>f.id===id)||flowers[0];
+
+function view(){
+  const r=new THREE.WebGLRenderer({antialias:true});r.setPixelRatio(1);r.setSize(innerWidth/2,innerHeight*.7);
+  r.outputColorSpace=THREE.SRGBColorSpace;r.toneMapping=THREE.NeutralToneMapping;
+  document.getElementById('views').appendChild(r.domElement);
+  const s=new THREE.Scene();s.background=new THREE.Color(0x2a2230);
+  s.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;s.environmentIntensity=.7;
+  s.add(new THREE.HemisphereLight(0xffffff,0x443344,.8));const d=new THREE.DirectionalLight(0xffffff,2.2);d.position.set(3,7,5);s.add(d);
+  const c=new THREE.PerspectiveCamera(32,(innerWidth/2)/(innerHeight*.7),.01,100);
+  return{r,s,c};
+}
+const A=view(),B=view();
+const bq=buildBouquet(flower,{seed:3});bq.setBloom(1);window.__bq=bq;A.s.add(bq.group);
+A.c.position.set(0,3.2,8.4);A.c.lookAt(0,1.6,0);
+A.r.render(A.s,A.c);
+
+const blob=await bouquetToUSDZ(bq.group,{renderer:A.r});
+const st=blob.stats;
+log(`${id}: ${(st.bytes/1e6).toFixed(2)} MB, ${st.ms} ms, ${st.tris} tris, ${st.objects} meshes, ${st.textures} textures, arSupported=${arSupported()}`);
+window.__stats={id,...st};
+
+// Structure: alignment + the usda head.
+const buf=new Uint8Array(await blob.arrayBuffer());
+const dv=new DataView(buf.buffer);let off=0,misaligned=[];const names=[];
+while(dv.getUint32(off,true)===0x04034b50){
+  const comp=dv.getUint16(off+8,true),size=dv.getUint32(off+18,true),nl=dv.getUint16(off+26,true),xl=dv.getUint16(off+28,true);
+  const name=new TextDecoder().decode(buf.subarray(off+30,off+30+nl));const data=off+30+nl+xl;
+  names.push(name);if(data%64)misaligned.push(name+'@'+data);if(comp!==0)misaligned.push(name+' compressed');
+  off=data+size;
+}
+log(`files: ${names.length} (${names[0]} first) misaligned: ${misaligned.length?misaligned.join(', '):'none'}`);
+const files=unzipSync(buf);const usda=strFromU8(files['model.usda']);
+window.__usda=usda;
+log(`usda ${(usda.length/1e6).toFixed(2)} MB; materials: ${(usda.match(/def Material/g)||[]).length}; textured: ${(usda.match(/UsdUVTexture/g)||[]).length}`);
+
+// Reload with three's USDZLoader and show it at the same framing (metres → ×(3.1/.45)).
+const url=URL.createObjectURL(blob);
+const loaded=await new USDZLoader().loadAsync(url);
+// three's loader ignores inputs:scale on textures, so apply it for the preview.
+const scales={};for(const m of usda.matchAll(/def Material "(Material_\d+)"[\s\S]*?(?:float4 inputs:scale = \(([^)]*)\)|\n\t}\n)/g))if(m[2])scales[m[1]]=m[2].split(',').map(Number);
+loaded.traverse(o=>{if(o.isMesh){o.material.side=THREE.FrontSide;const k=o.name.replace('Object','Material');if(scales[k])o.material.color.setRGB(...scales[k].slice(0,3));if(o.material.opacity<1)o.material.transparent=true;}});
+const sc=3.1/.45;loaded.scale.setScalar(sc);B.s.add(loaded);
+B.c.position.copy(A.c.position);B.c.quaternion.copy(A.c.quaternion);
+const box=new THREE.Box3().setFromObject(loaded);log(`loaded bounds (scene units): y ${box.min.y.toFixed(2)}..${box.max.y.toFixed(2)}, x ${box.min.x.toFixed(2)}..${box.max.x.toFixed(2)}`);
+setTimeout(()=>{A.r.render(A.s,A.c);B.r.render(B.s,B.c);window.__done=true;},1500);
+const a=document.createElement('a');a.href=url;a.download=id+'.usdz';a.textContent='download '+id+'.usdz';document.getElementById('log').appendChild(a);
+</script>
+</body></html>

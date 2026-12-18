@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ambient test</title>
+<style>
+  html,body{margin:0;height:100%;background:radial-gradient(120% 80% at 50% 0%,#3a2440 0%,#1a1020 55%,#0b080d 100%);color:#fff;font:12px system-ui;overflow:hidden}
+  body.day{background:linear-gradient(#f6dfe6,#e9cbd8 60%,#d9b6c6)}
+  #c{position:fixed;inset:0}
+  #hud{position:fixed;left:8px;top:8px;background:rgba(0,0,0,.45);padding:6px 8px;border-radius:8px;white-space:pre;pointer-events:none}
+  #btns{position:fixed;left:8px;bottom:8px;display:flex;gap:6px;flex-wrap:wrap}
+  #btns button{font:12px system-ui;padding:6px 9px;border-radius:8px;border:0;background:#fff3;color:#fff}
+</style></head>
+<body>
+<div id="c"></div><div id="hud"></div>
+<div id="btns"><button data-k="butterfly">butterfly</button><button data-k="bee">bee</button><button data-k="ladybug">ladybug</button><button data-k="night">night</button><button data-k="rain">rain</button><button data-k="snow">snow</button><button data-k="walk">nesa walk</button></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {buildBouquet} from '../js/bouquet.js';
+import {flowers} from '../js/data.js';
+import {swayUniforms} from '../js/geometry.js';
+import {createAmbient} from '../js/ambient.js';
+import {createCritters} from '../js/critters.js';
+import {moonPhase,seasonOf,fetchWeather} from '../js/sky.js';
+
+const q=new URLSearchParams(location.search);
+const num=(k,d)=>q.has(k)?Number(q.get(k)||1):d;
+const box=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.outputColorSpace=THREE.SRGBColorSpace;
+renderer.toneMapping=THREE.NeutralToneMapping;renderer.toneMappingExposure=1.08;renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+box.appendChild(renderer.domElement);
+const scene=new THREE.Scene();
+scene.environment=new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.55;
+const camera=new THREE.PerspectiveCamera(32,1,.1,100);camera.position.set(0,3.3,9.6);
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.autoRotate=q.has('rotate');
+scene.add(new THREE.HemisphereLight(0xfff4ee,0x3a2a33,.75));
+const key=new THREE.DirectionalLight(0xfff0e2,2.4);key.position.set(3,7.5,5.5);key.castShadow=true;key.shadow.mapSize.set(2048,2048);
+Object.assign(key.shadow.camera,{left:-3.5,right:3.5,top:4.5,bottom:-1.5,near:1,far:20});key.shadow.normalBias=.025;scene.add(key);
+const rim=new THREE.DirectionalLight(0xffc6d6,1.9);rim.position.set(-2,5,-6);scene.add(rim);
+const floor=new THREE.Mesh(new THREE.PlaneGeometry(14,14),new THREE.ShadowMaterial({opacity:.42}));floor.rotation.x=-Math.PI/2;floor.receiveShadow=true;scene.add(floor);
+
+const flower=flowers.find(f=>f.id===q.get('flower'))||flowers[0];
+const bouquet=buildBouquet(flower,{seed:3});bouquet.setBloom(.9);scene.add(bouquet.group);
+
+// Fake Nesa marker walking HOME ↔ APPROACH.
+const U=new THREE.Vector3(.93,0,.37).normalize();
+const rot=(v,a)=>new THREE.Vector3(v.x*Math.cos(a)+v.z*Math.sin(a),0,-v.x*Math.sin(a)+v.z*Math.cos(a));
+const HOME=rot(U,-.68).multiplyScalar(1.92),APPROACH=U.clone().multiplyScalar(2.05);
+const nesaM=new THREE.Mesh(new THREE.CapsuleGeometry(.18,.6,4,12),new THREE.MeshStandardMaterial({color:0xe79ab6}));nesaM.castShadow=true;scene.add(nesaM);
+const nesa={pos:HOME.clone(),moving:false,y:0};let walkT=-1;
+
+const night=q.has('night'),phase=num('phase',moonPhase(new Date()));
+if(!night)document.body.classList.add('day');
+const ambient=createAmbient(scene,camera,{lowPower:q.has('low')});
+const critters=createCritters(scene,camera,{getNesa:()=>nesa,getSpots:()=>[],lowPower:q.has('low')});
+ambient.setWeather({rain:num('rain',0),snow:num('snow',0),cloud:num('cloud',0),wind:num('wind',.2),storm:q.has('storm')});
+ambient.setNight(night,phase);critters.setNight(night);
+if(q.has('live'))fetchWeather({}).then(w=>{console.log('weather',w);if(w)ambient.setWeather(w);});
+let st={night,rain:num('rain',0),snow:num('snow',0)};
+
+document.getElementById('btns').addEventListener('click',e=>{const k=e.target.dataset.k;if(!k)return;
+  if(['butterfly','bee','ladybug'].includes(k))critters.spawn(k);
+  if(k==='night'){st.night=!st.night;ambient.setNight(st.night,phase);critters.setNight(st.night);document.body.classList.toggle('day',!st.night);}
+  if(k==='rain'){st.rain=st.rain?0:1;ambient.setWeather({rain:st.rain,cloud:st.rain?.8:0});}
+  if(k==='snow'){st.snow=st.snow?0:1;ambient.setWeather({snow:st.snow,cloud:st.snow?.7:0});}
+  if(k==='walk')walkT=0;});
+const raycaster=new THREE.Raycaster(),ptr=new THREE.Vector2();
+renderer.domElement.addEventListener('pointerdown',e=>{const r=renderer.domElement.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);raycaster.setFromCamera(ptr,camera);console.log('tap',critters.tap(raycaster));});
+if(q.has('bf'))setTimeout(()=>critters.spawn('butterfly'),300);
+if(q.has('bee'))setTimeout(()=>critters.spawn('bee'),300);
+if(q.has('lb'))setTimeout(()=>critters.spawn('ladybug'),300);
+
+function resize(){const w=innerWidth,h=innerHeight;camera.aspect=w/h;const tan=Math.tan(THREE.MathUtils.degToRad(16));const visH=Math.max(3.6/.66,4/camera.aspect);
+  controls.target.set(.3,1.62+visH*.06,0);const dir=camera.position.clone().sub(controls.target).normalize();camera.position.copy(controls.target).addScaledVector(dir,visH/2/tan);
+  camera.updateProjectionMatrix();renderer.setSize(w,h);}
+addEventListener('resize',resize);resize();
+const clock=new THREE.Clock();let frames=0,acc=0;
+window.__dbg={ambient,critters,renderer,scene,camera,nesa,HOME,APPROACH};
+renderer.setAnimationLoop(()=>{const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;swayUniforms.uTime.value=t;controls.update();
+  if(walkT>=0){walkT+=dt/6;const k=walkT;const f=k<.15?k/.15:k<.5?1:k<.65?1-(k-.5)/.15:0;nesa.pos.lerpVectors(HOME,APPROACH,f*f*(3-2*f));nesa.moving=(k<.15||(k>.5&&k<.65));nesa.y=(k>.2&&k<.45)?.8:0;if(k>=1){walkT=-1;nesa.moving=false;nesa.y=0;}}
+  nesaM.position.set(nesa.pos.x,.48+nesa.y,nesa.pos.z);
+  ambient.update(dt,t);critters.update(dt,t);renderer.render(scene,camera);
+  frames++;acc+=dt;if(acc>1){document.getElementById('hud').textContent=`fps ${frames}\ntris ${renderer.info.render.triangles}\ncalls ${renderer.info.render.calls}\nphase ${phase.toFixed(2)} season ${seasonOf(new Date())}`;frames=0;acc=0;}
+});
+</script></body></html>

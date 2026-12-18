@@ -10,29 +10,43 @@ const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t);};
 let sharedTex=null;
 function textures(){return sharedTex||(sharedTex={vein:veinTexture(),leaf:leafTexture()});}
 
+const PETAL_MATS=new Set(['petal','velvet','wax','matte']);
+const _axis=new THREE.Vector3(),_up=new THREE.Vector3(),_dq=new THREE.Quaternion(),_wq=new THREE.Quaternion(),_inv=new THREE.Matrix4(),_ray=new THREE.Ray(),_c=new THREE.Vector3();
+
 export class FlowerSystem{
-  constructor(){this.geos=new Map();this.mats=new Map();this.parts=new Map();this.heads=[];this.open=.5;this.meshes=[];}
+  constructor(){this.geos=new Map();this.mats=new Map();this.parts=new Map();this.heads=[];this.open=.5;this.meshes=[];
+    this.flowers=[];this.droop=0;this.droopTarget=0;this.goldRoot=null;this.dirty=false;this.onApply=null;}
   geo(key,make){if(!this.geos.has(key))this.geos.set(key,make());return key;}
   mat(key){
     if(this.mats.has(key))return this.mats.get(key);
-    const t=textures();let m;
-    if(key==='petal')m=new THREE.MeshPhysicalMaterial({vertexColors:true,map:t.vein,roughness:.56,metalness:0,sheen:.7,sheenRoughness:.45,sheenColor:new THREE.Color(0xffffff),side:THREE.DoubleSide});
-    else if(key==='velvet')m=new THREE.MeshPhysicalMaterial({vertexColors:true,map:t.vein,roughness:.66,metalness:0,sheen:.55,sheenRoughness:.4,sheenColor:new THREE.Color(0xc0303f),side:THREE.DoubleSide});
+    const t=textures();let m,back=false;
+    if(key==='petal'){m=new THREE.MeshPhysicalMaterial({vertexColors:true,map:t.vein,roughness:.56,metalness:0,sheen:.7,sheenRoughness:.45,sheenColor:new THREE.Color(0xffffff),side:THREE.DoubleSide});back=true;}
+    else if(key==='velvet'){m=new THREE.MeshPhysicalMaterial({vertexColors:true,map:t.vein,roughness:.66,metalness:0,sheen:.55,sheenRoughness:.4,sheenColor:new THREE.Color(0xc0303f),side:THREE.DoubleSide});back=true;}
     else if(key==='leaf')m=new THREE.MeshPhysicalMaterial({vertexColors:true,map:t.leaf,roughness:.5,metalness:0,clearcoat:.25,clearcoatRoughness:.5,side:THREE.DoubleSide});
-    else if(key==='wax')m=new THREE.MeshPhysicalMaterial({vertexColors:true,map:t.vein,roughness:.42,metalness:0,clearcoat:.55,clearcoatRoughness:.35,sheen:.4,sheenColor:new THREE.Color(0xffffff),side:THREE.DoubleSide});
+    else if(key==='wax'){m=new THREE.MeshPhysicalMaterial({vertexColors:true,map:t.vein,roughness:.42,metalness:0,clearcoat:.55,clearcoatRoughness:.35,sheen:.4,sheenColor:new THREE.Color(0xffffff),side:THREE.DoubleSide});back=true;}
+    else if(key==='gold')m=new THREE.MeshPhysicalMaterial({color:0xf3c76a,map:t.vein,roughness:.26,metalness:.92,clearcoat:.6,clearcoatRoughness:.15,sheen:.3,sheenColor:new THREE.Color(0xfff1c4),side:THREE.DoubleSide,emissive:0x5a3a08,emissiveIntensity:.25});
     else if(key==='matte')m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.92,metalness:0,side:THREE.DoubleSide});
     else m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:0});
-    addSway(m);this.mats.set(key,m);return m;
+    addSway(m,{back});this.mats.set(key,m);return m;
   }
   addHead(position,up,scale,spin=Math.random()*Math.PI*2){
     const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0,1,0),up.clone().normalize());
     q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),spin));
     this.heads.push({parent:null,position:position.clone(),quat:q,scale});return this.heads.length-1;
   }
+  /** Marks a root head as a real flower: it can be tapped, droops when thirsty and wiggles. */
+  markFlower(h,radius,rnd=Math.random){
+    const hd=this.heads[h],up=_up.set(0,1,0).applyQuaternion(hd.quat);
+    const ax=new THREE.Vector3(0,1,0).cross(up);if(ax.lengthSq()<1e-4)ax.set(1,0,0);ax.normalize();
+    hd.flower={axis:ax,radius,up:up.clone(),k:.75+rnd()*.5,wig:0,wigT:0,wigAx:new THREE.Vector3(rnd()-.5,0,rnd()-.5).normalize()};
+    this.flowers.push(h);
+  }
+  rootOf(h){while(this.heads[h].parent!=null)h=this.heads[h].parent;return h;}
   /** A child frame inside another head (sprays, spikes, florets). `quat` is local. */
   sub(parent,position,quat,scale=1){this.heads.push({parent,position:position.clone(),quat:quat.clone(),scale});return this.heads.length-1;}
   /** spec: head, az, h, r, tc (closed tilt), to (open tilt), delay, roll, s (scale number or [x,y,z]), color, yaw */
   part(geoKey,matKey,spec){
+    if(this.goldRoot!=null&&this.rootOf(spec.head)===this.goldRoot&&(PETAL_MATS.has(matKey)||(matKey==='solid'&&!geoKey.startsWith('stem'))))matKey='gold';
     const k=geoKey+'|'+matKey;if(!this.parts.has(k))this.parts.set(k,{geoKey,matKey,list:[]});
     this.parts.get(k).list.push({az:0,h:0,r:0,tc:0,to:null,delay:0,roll:0,yaw:0,s:1,...spec});
   }
@@ -41,18 +55,62 @@ export class FlowerSystem{
       const mesh=new THREE.InstancedMesh(this.geos.get(p.geoKey),this.mat(p.matKey),p.list.length);
       mesh.castShadow=!/^(gyp|floret|lav-fl|fil|ball|stem)/.test(p.geoKey);mesh.receiveShadow=true;mesh.frustumCulled=false;
       const c=new THREE.Color();
-      p.list.forEach((it,i)=>{mesh.setColorAt(i,c.set(it.color??0xffffff));});
+      p.list.forEach((it,i)=>{mesh.setColorAt(i,c.set(p.matKey==='gold'?0xffffff:(it.color??0xffffff)));it.root=this.rootOf(it.head);});
       if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
-      p.mesh=mesh;parent.add(mesh);this.meshes.push(mesh);
+      mesh.userData.part=p;p.mesh=mesh;parent.add(mesh);this.meshes.push(mesh);
     }
     this.apply();
   }
-  setOpen(v){this.open=v;this.apply();}
+  setOpen(v){if(v!==this.open){this.open=v;this.dirty=true;}}
+  setDroop(v){this.droopTarget=v;}
+  wiggle(h,amp=1){const f=this.heads[h].flower;if(!f)return;f.wig=Math.min(1.4,f.wig+amp);f.wigT=0;this.dirty=true;}
+  /** Call every frame; re-poses only when something moved. */
+  tick(dt){
+    if(Math.abs(this.droopTarget-this.droop)>.002){this.droop+=(this.droopTarget-this.droop)*(1-Math.exp(-dt*1.2));this.dirty=true;}
+    for(const h of this.flowers){const f=this.heads[h].flower;if(f.wig>.004){f.wigT+=dt;f.wig*=Math.exp(-dt*2.6);this.dirty=true;}else f.wig=0;}
+    if(this.dirty){this.dirty=false;this.apply();return true;}
+    return false;
+  }
+  /** Ray (in the parent's local space) against tap spheres around each flower. */
+  pick(ray){
+    let best=null,bd=Infinity;
+    for(const h of this.flowers){const hd=this.heads[h],f=hd.flower;
+      _c.copy(hd.position).addScaledVector(f.up,f.radius*.25);
+      const d=_ray.copy(ray).distanceSqToPoint(_c);
+      if(d<f.radius*f.radius*.36){const t=ray.origin.distanceTo(_c);if(t<bd){bd=t;best={head:h,center:_c.clone(),up:f.up.clone(),radius:f.radius};}}}
+    return best;
+  }
+  /** A petal instance of a head: geometry, material and its local matrix (for a falling petal). */
+  samplePetal(h,rnd=Math.random){
+    const c=[];for(const p of this.parts.values()){if(!(PETAL_MATS.has(p.matKey)||p.matKey==='gold'))continue;p.list.forEach((it,i)=>{if(it.root===h)c.push([p,i]);});}
+    if(!c.length)return null;const [p,i]=c[Math.floor(rnd()*c.length)];
+    const m=new THREE.Matrix4();p.mesh.getMatrixAt(i,m);
+    const col=new THREE.Color(1,1,1);if(p.mesh.instanceColor)p.mesh.getColorAt(i,col);
+    return{geometry:p.mesh.geometry,material:p.mesh.material,matrix:m,color:col};
+  }
+  /** Random points on petal surfaces (for dew drops). Returns live samplers. */
+  surfaceSites(n,rnd){
+    const pool=[];for(const p of this.parts.values()){if(!(PETAL_MATS.has(p.matKey)||p.matKey==='gold'))continue;p.list.forEach((it,i)=>{if(this.heads[it.root].flower)pool.push([p,i]);});}
+    if(!pool.length)return[];
+    const out=[];
+    for(let k=0;k<n;k++){const [p,i]=pool[Math.floor(rnd()*pool.length)];const g=p.mesh.geometry,uv=g.attributes.uv;
+      let vi=0;for(let tries=0;tries<12;tries++){vi=Math.floor(rnd()*uv.count);const u=uv.getX(vi),v=uv.getY(vi);if(v>.3&&v<.85&&Math.abs(u-.5)<.32)break;}
+      out.push({p,i,vi});}
+    return out;
+  }
   apply(){
-    const open=this.open,bs=.86+.16*open,HM=this._hm||(this._hm=[]);
+    const open=this.open,bs=.86+.16*open,HM=this._hm||(this._hm=[]),droop=this.droop;
     for(let i=0;i<this.heads.length;i++){
       const hd=this.heads[i],m=HM[i]||(HM[i]=new THREE.Matrix4());
-      if(hd.parent==null)m.compose(hd.position,hd.quat,_s.setScalar(hd.scale*bs));
+      if(hd.parent==null){
+        let q=hd.quat;const f=hd.flower;
+        if(f&&(droop>.001||f.wig>.004)){
+          q=_wq.copy(hd.quat);
+          if(droop>.001)q.premultiply(_dq.setFromAxisAngle(f.axis,droop*.42*f.k));
+          if(f.wig>.004)q.premultiply(_dq.setFromAxisAngle(f.wigAx,Math.sin(f.wigT*17)*f.wig*.16));
+        }
+        m.compose(hd.position,q,_s.setScalar(hd.scale*bs*(f&&f.wig>.004?1+Math.sin(f.wigT*17+1)*f.wig*.03:1)));
+      }
       else{m.compose(hd.position,hd.quat,_s.setScalar(hd.scale));m.premultiply(HM[hd.parent]);}
     }
     for(const p of this.parts.values()){
@@ -72,6 +130,7 @@ export class FlowerSystem{
       });
       mesh.instanceMatrix.needsUpdate=true;
     }
+    if(this.onApply)this.onApply();
   }
 }
 

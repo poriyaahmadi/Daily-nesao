@@ -157,7 +157,9 @@ export function glowTexture(inner='rgba(255,220,230,.55)',outer='rgba(255,220,23
  * Shared uniforms let one clock drive every material.
  */
 export const swayUniforms={uTime:{value:0},uSway:{value:.016},uSwayBase:{value:1.6}};
-export function addSway(mat){
+/** Light passing through thin petals: direction (view space) and colour of the light behind them. */
+export const backUniforms={uBackDir:{value:new THREE.Vector3(0,0,-1)},uBackColor:{value:new THREE.Color(1,.8,.85)},uBack:{value:.55}};
+export function addSway(mat,{back=false}={}){
   mat.onBeforeCompile=sh=>{
     Object.assign(sh.uniforms,swayUniforms);
     sh.vertexShader='uniform float uTime;uniform float uSway;uniform float uSwayBase;\n'+sh.vertexShader.replace('#include <project_vertex>',`
@@ -171,7 +173,18 @@ export function addSway(mat){
       swPos.z+=cos(uTime*.93+swPos.x*1.6)*uSway*.7*swH*swH;
       vec4 mvPosition=viewMatrix*swPos;
       gl_Position=projectionMatrix*mvPosition;`);
+    if(back){
+      Object.assign(sh.uniforms,backUniforms);
+      sh.fragmentShader='uniform vec3 uBackDir;uniform vec3 uBackColor;uniform float uBack;\n'+sh.fragmentShader.replace('#include <opaque_fragment>',`
+        {
+          vec3 bV=normalize(vViewPosition);
+          float through=pow(clamp(dot(-bV,uBackDir),0.0,1.0),2.0);
+          float thin=1.0-abs(dot(normalize(vNormal),-bV));
+          outgoingLight+=diffuseColor.rgb*uBackColor*uBack*(through*(0.55+0.45*thin)+0.12*thin);
+        }
+        #include <opaque_fragment>`);
+    }
   };
-  mat.customProgramCacheKey=()=>'sway';
+  mat.customProgramCacheKey=()=>back?'sway-back':'sway';
   return mat;
 }
