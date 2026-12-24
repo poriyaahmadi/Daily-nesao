@@ -1,0 +1,52 @@
+/* Shooting-star wishes (js/wishes.js). Every class is prefixed .wsh- */
+.wsh-sheet{position:fixed;inset:0;z-index:9000;display:flex;align-items:flex-end;justify-content:center;font-family:'Vazirmatn',-apple-system,sans-serif;direction:rtl;
+  pointer-events:auto;opacity:0;transition:opacity .4s cubic-bezier(.2,.8,.2,1)}
+.wsh-sheet.wsh-show{opacity:1}
+.wsh-back{position:absolute;inset:0;background:rgba(8,5,14,.55);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.wsh-card{position:relative;width:min(420px,100%);margin:0 10px calc(14px + env(safe-area-inset-bottom));padding:30px 22px 20px;border-radius:26px;overflow:hidden;color:#f7eaf2;text-align:center;
+  background:radial-gradient(120% 90% at 50% 0%,#3b2552 0%,#21162f 55%,#130c1c 100%);border:1px solid rgba(255,255,255,.09);
+  box-shadow:0 20px 60px rgba(0,0,0,.5),0 0 0 1px rgba(241,198,216,.06) inset;transform:translateY(40px) scale(.97);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+.wsh-show .wsh-card{transform:none}
+.wsh-sky{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.wsh-dot{position:absolute;border-radius:50%;background:#fff;opacity:.5;box-shadow:0 0 6px rgba(255,235,250,.8);animation:wsh-tw 3s ease-in-out infinite}
+@keyframes wsh-tw{0%,100%{opacity:.15}50%{opacity:.85}}
+.wsh-star{position:relative;font-size:38px;line-height:1;margin-bottom:6px;filter:drop-shadow(0 0 14px rgba(255,214,236,.8));animation:wsh-float 3.2s ease-in-out infinite}
+@keyframes wsh-float{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-6px) rotate(4deg)}}
+.wsh-title{position:relative;margin:4px 0 6px;font-size:21px;font-weight:700;color:#fff;text-shadow:0 0 18px rgba(241,198,216,.55)}
+.wsh-sub{position:relative;margin:0 0 14px;font-size:13.5px;line-height:1.9;color:rgba(247,234,242,.75)}
+.wsh-input{position:relative;box-sizing:border-box;width:100%;resize:none;border-radius:18px;border:1px solid rgba(241,198,216,.22);background:rgba(255,255,255,.06);
+  color:#fff;font:400 16px/1.9 'Vazirmatn',sans-serif;padding:12px 14px;outline:none;direction:rtl;transition:border-color .3s,box-shadow .3s}
+.wsh-input::placeholder{color:rgba(247,234,242,.4)}
+.wsh-input:focus{border-color:rgba(241,198,216,.55);box-shadow:0 0 0 4px rgba(241,198,216,.1)}
+.wsh-row{position:relative;display:flex;gap:10px;margin-top:14px}
+.wsh-row button{flex:1;border:0;border-radius:18px;padding:13px 10px;font:600 15px 'Vazirmatn',sans-serif;cursor:pointer;transition:transform .2s cubic-bezier(.2,.8,.2,1),opacity .3s}
+.wsh-row button:active{transform:scale(.96)}
+.wsh-go{background:linear-gradient(120deg,#e7a6c2,#a98ad8);color:#2a1b2c;box-shadow:0 8px 24px rgba(231,166,194,.3)}
+.wsh-go:disabled{opacity:.45}
+.wsh-later{flex:.6!important;background:rgba(255,255,255,.07);color:rgba(247,234,242,.85)}
+.wsh-sent .wsh-input,.wsh-sent .wsh-row,.wsh-sent .wsh-sub{opacity:0;transition:opacity .4s}
+.wsh-sent .wsh-star{animation:wsh-up 1.1s cubic-bezier(.5,0,.8,.4) forwards}
+@keyframes wsh-up{to{transform:translateY(-140px) scale(.4);opacity:0}}
+
+/* the sky of wishes */
+.wsh-full{align-items:stretch;background:radial-gradient(130% 80% at 50% 0%,#2c1d40 0%,#160f22 55%,#09060d 100%)}
+.wsh-full .wsh-sky{position:absolute}
+.wsh-head{position:absolute;top:calc(22px + env(safe-area-inset-top));left:0;right:0;text-align:center;padding:0 24px;pointer-events:none;color:#f7eaf2}
+.wsh-field{position:absolute;inset:16% 4% 18%}
+.wsh-wish{position:absolute;width:44px;height:44px;margin:-22px 0 0 -22px;border:0;padding:0;background:transparent;cursor:pointer;opacity:0;
+  transform:scale(var(--wsh-s,1));animation:wsh-in .9s cubic-bezier(.2,.8,.2,1) forwards}
+.wsh-wish::before{content:'';position:absolute;inset:14px;border-radius:50%;background:#fff;box-shadow:0 0 10px 3px rgba(255,236,246,.9),0 0 26px 8px rgba(241,198,216,.45);animation:wsh-pulse 2.6s ease-in-out infinite}
+.wsh-wish::after{content:'';position:absolute;left:50%;top:50%;width:30px;height:2px;margin:-1px 0 0 -15px;background:linear-gradient(90deg,transparent,#fff,transparent);box-shadow:0 0 6px #fff;
+  transform:rotate(0);opacity:.7;animation:wsh-spin 9s linear infinite}
+.wsh-wish.wsh-on::before{background:#ffe2ef;box-shadow:0 0 14px 6px rgba(255,236,246,1),0 0 40px 14px rgba(241,198,216,.7)}
+@keyframes wsh-in{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(var(--wsh-s,1))}}
+@keyframes wsh-pulse{0%,100%{transform:scale(.85)}50%{transform:scale(1.1)}}
+@keyframes wsh-spin{to{transform:rotate(360deg)}}
+.wsh-note{position:absolute;left:16px;right:16px;bottom:calc(84px + env(safe-area-inset-bottom));max-width:420px;margin:0 auto;padding:18px 20px;border-radius:22px;
+  background:linear-gradient(170deg,#fbf4f7,#efe3ec);color:#33263a;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.45);
+  opacity:0;transform:translateY(20px);pointer-events:none;transition:opacity .35s,transform .45s cubic-bezier(.2,.8,.2,1)}
+.wsh-note-show{opacity:1;transform:none;pointer-events:auto}
+.wsh-note-text{margin:0 0 6px;font-size:16px;line-height:1.9;white-space:pre-wrap;word-break:break-word}
+.wsh-note-date{font-size:12px;color:#8a7190}
+.wsh-close{position:absolute;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);border:0;border-radius:18px;padding:11px 28px;
+  background:rgba(255,255,255,.08);color:#f7eaf2;font:600 14px 'Vazirmatn',sans-serif;cursor:pointer;border:1px solid rgba(255,255,255,.1)}

@@ -1,0 +1,40 @@
+/* Worlds: pop-up book and journey into the flower. Prefix: .wd- */
+.wd-ui{position:fixed;inset:0;z-index:8000;pointer-events:none;direction:rtl;font-family:Vazirmatn,system-ui,sans-serif;color:#fbeef4}
+.wd-fade{position:absolute;inset:0;opacity:0;transition:opacity .8s;background:#0b0709}
+.wd-ui.dark .wd-fade{opacity:1}
+.wd-top{position:absolute;top:calc(env(safe-area-inset-top,0px) + 14px);left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;
+  opacity:0;transform:translateY(-8px);transition:opacity .6s,transform .6s cubic-bezier(.2,.8,.2,1)}
+.wd-ui.ready .wd-top{opacity:1;transform:none}
+.wd-title{padding:8px 14px;border-radius:999px;background:rgba(23,17,29,.55);border:1px solid rgba(255,255,255,.12);font-weight:600;font-size:13px;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);max-width:70vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wd-x{pointer-events:auto;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(23,17,29,.6);color:#fbeef4;
+  font-size:18px;cursor:pointer;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.wd-x:active,.wd-btn:active,.wd-arrow:active{transform:scale(.94)}
+.wd-hint{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 66px);text-align:center;font-size:12px;opacity:0;transition:opacity 1s;
+  text-shadow:0 1px 8px rgba(0,0,0,.6)}
+.wd-ui.hint .wd-hint{opacity:.85}
+
+/* book controls */
+.wd-bottom{position:absolute;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;align-items:center;gap:8px;
+  padding:10px 12px;border-radius:22px;background:rgba(23,17,29,.62);border:1px solid rgba(255,255,255,.12);pointer-events:auto;
+  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);opacity:0;transform:translateY(10px);transition:opacity .6s,transform .6s cubic-bezier(.2,.8,.2,1)}
+.wd-ui.ready .wd-bottom{opacity:1;transform:none}
+.wd-arrow{all:unset;cursor:pointer;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.08);font-size:16px;flex:none}
+.wd-range{flex:1;display:flex;flex-direction:column;gap:4px;align-items:stretch;text-align:center;font-size:12px}
+.wd-range input{width:100%;accent-color:#e7a6c2;direction:rtl}
+
+/* flower world */
+.wd-btn{pointer-events:auto;position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 22px);transform:translateX(-50%);
+  padding:13px 24px;border-radius:999px;border:0;cursor:pointer;color:#2b1a2a;font:600 15px Vazirmatn,system-ui,sans-serif;
+  background:linear-gradient(120deg,#f6d6e4,#e7a6c2 55%,#c7aef0);box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 1px rgba(255,255,255,.35) inset;opacity:0;transition:opacity .6s}
+.wd-ui.ready .wd-btn{opacity:1}
+.wd-flash{position:absolute;inset:0;opacity:0;transition:opacity .55s ease-in;background:radial-gradient(circle at 50% 50%,var(--wd-c1,#fff) 0%,var(--wd-c2,#f1c6d8) 45%,var(--wd-c3,#2a1b2c) 100%)}
+.wd-ui.flash .wd-flash{opacity:1}
+.wd-note{pointer-events:auto;position:absolute;left:50%;top:50%;width:min(320px,84vw);transform:translate(-50%,-46%) scale(.94);opacity:0;
+  transition:opacity .5s,transform .6s cubic-bezier(.2,.8,.2,1);padding:22px 22px 16px;border-radius:24px;text-align:center;color:#33263a;
+  background:linear-gradient(170deg,#fbf4f7,#efe3ec);box-shadow:0 20px 50px rgba(0,0,0,.45)}
+.wd-note.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.wd-note small{display:block;color:#a06a85;font-weight:600;font-size:12px;margin-bottom:6px}
+.wd-note p{margin:0 0 12px;font:400 15px/2.3 'Noto Nastaliq Urdu',Vazirmatn,serif}
+.wd-note button{all:unset;cursor:pointer;padding:8px 22px;border-radius:999px;background:linear-gradient(120deg,#e7a6c2,#a98ad8);color:#fff;font-weight:600;font-size:13px}
+@media (prefers-reduced-motion:reduce){.wd-ui *{transition-duration:.01s!important}}

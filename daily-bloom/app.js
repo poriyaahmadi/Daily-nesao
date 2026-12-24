@@ -3,6 +3,12 @@ import {flowers} from './js/data.js';
 import {CITY,SPECIAL_DATES,greeting,DAILY_NOTES,SECRETS,YALDA} from './js/texts.js';
 import {eventFor,upcoming} from './js/events.js';
 import {fetchWeather,seasonOf} from './js/sky.js';
+import {initFeatures,gardenPlants} from './js/features.js';
+import {setAccent,showInstallGuide} from './js/ui.js';
+import {seasonFor,seasonWrap} from './js/season.js';
+import {unboxedToday} from './js/unbox.js';
+import {mountAdminConnect} from './js/admin-connect.js';
+import {MEANINGS as meanings} from './js/meanings.js';
 import {WRAP_STYLES} from './js/bouquet.js';
 import {LOOKS} from './js/character.js';
 import {pushState,enablePush,disablePush,sendTestPush} from './js/push.js';
@@ -67,7 +73,7 @@ function getToday(){
   const day=(elapsed%30)+1;
   const flower=flowers.find(f=>f.id===state.flowerOrder[day-1])||flowers[0];
   const messageIndex=state.messageOrder[day-1]??(day-1);
-  return {day,flower,message:messages[messageIndex],today};
+  return {day,flower,message:messages[messageIndex],today,cycle:state.cycle||0};
 }
 
 const todayInfo=getToday();
@@ -75,7 +81,10 @@ const todayInfo=getToday();
 const params=new URLSearchParams(location.search);
 const previewId=params.get('flower');
 if(previewId&&flowers.some(f=>f.id===previewId))todayInfo.flower=flowers.find(f=>f.id===previewId);
-const {day,flower,message,today}=todayInfo;
+const {day,flower,message,today,cycle}=todayInfo;
+const SEASON=seasonFor(cycle);
+let F=null;                      // everything in js/features.js, once the stage is up
+setAccent(flower);
 const bloomFor=w=>.42+.58*Math.min(4,w||0)/4;
 let stage=null;
 document.getElementById('day-count').textContent=`DAY ${pad(day)} / 30`;
@@ -143,7 +152,7 @@ const isGolden=params.has('golden')||seeded(dayNumber(today)*7+3)()<1/12;
 const LS={get(k,d=null){try{const v=localStorage.getItem(k);return v==null?d:v;}catch{return d;}},set(k,v){try{localStorage.setItem(k,v);}catch{}}};
 const WRAP_KEY='daily-nesa-wrap',LOOK_KEY='daily-nesa-look',SECRET_KEY='daily-nesa-secrets',FIRST_KEY='daily-nesa-first-run';
 let wrapChoice=LS.get(WRAP_KEY,'auto');
-const wrapFor=()=>wrapChoice==='auto'&&todayCare.completed?'vase':wrapChoice;
+const wrapFor=()=>wrapChoice!=='auto'?wrapChoice:todayCare.completed?'vase':cycle>0?seasonWrap(SEASON,day):'auto';
 let look={hair:'dark',dress:'pink'};try{look={...look,...JSON.parse(LS.get(LOOK_KEY,'{}'))};}catch{}
 if(event)document.body.classList.add('ev-'+event);
 if(isGolden)document.body.classList.add('golden-day');
@@ -172,8 +181,10 @@ function pourLoop(){
   pourState.raf=requestAnimationFrame(pourLoop);
 }
 const arc=document.getElementById('pour-arc');
+let rewardDue=false;
+function closeReward(){closeModal('reward-modal');if(rewardDue){rewardDue=false;setTimeout(()=>F&&F.afterReward(),600);}}
 function waterFlower(){
-  if(todayCare.completed||waterFlower.busy)return;
+  if(todayCare.completed||waterFlower.busy||(F&&(F.immersive||!F.opened)))return;
   waterFlower.busy=true;askMotion();
   const button=document.getElementById('water-button');button.classList.add('is-active');
   if(navigator.vibrate)navigator.vibrate(12);
@@ -196,9 +207,10 @@ function waterFlower(){
     sound.chime(isFinal?[784,987.8,1174.7,1568]:[1046.5,1318.5]);
     if(rewardData){
       if(wrapChoice==='auto'&&stage)setTimeout(()=>stage.setWrap('vase',true),300);
-      setTimeout(()=>{showReward(rewardData.noteIndex,rewardData.badge);if(day===30)setTimeout(()=>document.getElementById('open-finale').hidden=false,400);},isFinal?1400:0);
+      rewardDue=true;F&&F.onWatered(true);
+      setTimeout(()=>{showReward(rewardData.noteIndex,rewardData.badge);if(day===30)setTimeout(()=>document.getElementById('open-finale').hidden=false,400);},isFinal?2600:0);
     }
-    else{const tips=['جوانه بیدار شد؛ یه کم دیگه آب می‌خواد.','آفرین! گل داره کم‌کم باز می‌شه.','فقط یک نوبت دیگه تا شکوفایی کامل مونده!'];showToast(tips[todayCare.water-1],'💧');}
+    else{const tips=['جوانه بیدار شد؛ یه کم دیگه آب می‌خواد.','آفرین! گل داره کم‌کم باز می‌شه.','فقط یک نوبت دیگه تا شکوفایی کامل مونده!'];showToast(tips[todayCare.water-1],'💧');F&&F.onWatered(false);}
   };
   if(!stage){finish();return;}
   stage.water(bloomFor(todayCare.water),isFinal,{interactive:true,
@@ -231,48 +243,16 @@ function askMotion(){
 
 document.getElementById('badge-button').addEventListener('click',openBadges);
 document.getElementById('open-reward-note').addEventListener('click',()=>{if(todayCare.noteUnlocked)showReward(todayCare.rewardNoteIndex??0,null)});
-document.getElementById('close-reward').addEventListener('click',()=>closeModal('reward-modal'));
-document.getElementById('reward-close-action').addEventListener('click',()=>closeModal('reward-modal'));
+document.getElementById('close-reward').addEventListener('click',closeReward);
+document.getElementById('reward-close-action').addEventListener('click',closeReward);
 document.getElementById('close-badges').addEventListener('click',()=>closeModal('badges-modal'));
-document.getElementById('reward-modal').addEventListener('click',e=>{if(e.target.dataset.closeReward)closeModal('reward-modal')});
+document.getElementById('reward-modal').addEventListener('click',e=>{if(e.target.dataset.closeReward)closeReward()});
 document.getElementById('badges-modal').addEventListener('click',e=>{if(e.target.dataset.closeBadges)closeModal('badges-modal')});
 const _showReward=showReward;showReward=function(i,b){_showReward(i,b);inkWrite(document.getElementById('reward-note-text'),rewardNotes[i%rewardNotes.length],{delay:.5});};
 updateCareUI();
 if(!todayCare.completed&&droopNow()>.25){const st=document.getElementById('care-status');st.textContent='یه کم سرش خم شده';}
 
 // ─────────── flower meaning, letter, garden ───────────
-const meanings={
-  peony:'پیونی نماد خوشبختی، عشقِ بی‌دریغ و زندگیِ پربرکته؛ گلی که هرچی بیشتر باز می‌شه، قشنگ‌تر می‌شه.',
-  lily:'لیلیوم یعنی پاکی، آرامش و یه شروع تازه. عطرش می‌تونه یه اتاق رو پر از حال خوب کنه.',
-  rose:'رز قرمز زبونِ قدیمیِ دوست‌داشتنه؛ احترام، شور و دلبستگی، همه توی یه گل.',
-  tulip:'لاله یعنی عشقِ کامل و بهاری که همیشه دوباره برمی‌گرده.',
-  sunflower:'آفتابگردون همیشه رو به نوره؛ نماد امید، وفاداری و شادیِ گرم.',
-  orchid:'ارکیده نماد ظرافت، زیباییِ کمیاب و قدرتی آروم و بی‌صداست.',
-  daisy:'بابونه یعنی سادگی، معصومیت و شادیِ بی‌دلیل؛ از اون خوشحالی‌های کوچیک و واقعی.',
-  hydrangea:'هورتانسیا یعنی قدردانی؛ از دلی که بدون توضیح، همه‌چیز رو می‌فهمه.',
-  lavender:'اسطوخودوس نماد آرامش و وفاداریه؛ مثل یه نفسِ عمیق بعد از یه روز شلوغ.',
-  cherry:'شکوفه گیلاس یادآوری می‌کنه که لحظه‌های قشنگ رو باید همین الان دید و نگه داشت.',
-  iris:'زنبق پیام‌آورِ امید، خِرَد و خبرهای خوبه.',
-  carnation:'میخک نماد محبتِ پایدار و دلیه که فراموش نمی‌کنه.',
-  gerbera:'ژربرا یعنی سرزندگی و انرژی؛ لبخندی که به همه سرایت می‌کنه.',
-  magnolia:'ماگنولیا نماد وقار و استقامته؛ زیبایی‌ای که از درون میاد.',
-  ranunculus:'آلاله با این همه گلبرگِ تودرتو یعنی: «تو جذاب‌تر از چیزی هستی که فکر می‌کنی.»',
-  gardenia:'گاردنیا نماد دوست‌داشتنِ پنهون و لطافتِ پاکه.',
-  dahlia:'کوکب نماد مهربونیِ پایدار و وقاره، حتی وسط همه تغییرها.',
-  poppy:'شقایق یعنی رؤیا، یادِ عزیز و آرامشی که بعد از طوفان میاد.',
-  freesia:'فریزیا نماد اعتماد و دوستیه؛ عطری که آدم رو یاد یه نفر خاص می‌ندازه.',
-  anemone:'آنمون یعنی انتظارِ قشنگ و امید به چیزهای خوبی که در راهن.',
-  calla:'شیپوری نماد زیباییِ باشکوه و آرامشیه که به خودش مطمئنه.',
-  gladiolus:'گلایل یعنی قدرتِ شخصیت، صداقت و پشتکار.',
-  hyacinth:'سنبل نماد بازیگوشی، بهار و شروعِ دوباره‌ست.',
-  sweetpea:'نخود شیرین یعنی «ممنون برای همه لحظه‌های قشنگی که ساختی.»',
-  camellia:'کاملیا نماد ستایش و عشقیه که با حوصله مراقبت می‌کنه.',
-  zinnia:'زینیا یعنی دوستی‌ای که با گذر زمان کمرنگ نمی‌شه، پررنگ‌تر می‌شه.',
-  forget:'فراموشم مکن همونیه که اسمش می‌گه: یادِ تو همیشه می‌مونه.',
-  chrysanthemum:'داوودی نماد شادی، خوش‌بینی و عمرِ طولانیه.',
-  bird:'استرلیتزیا نماد آزادی و شگفتیه؛ مثل پرنده‌ای که از بالا دنیا رو قشنگ‌تر می‌بینه.',
-  bluebell:'گل زنگوله‌ای یعنی فروتنی، وفاداری و صدای آرومِ مهربونی.',
-};
 document.getElementById('flower-en').textContent=flower.en;
 const swatch=f=>`radial-gradient(circle at 38% 32%,${f.light} 0%,${f.petal} 45%,${f.deep} 100%)`;
 const bindSheet=(id,closeBtn,flag)=>{document.getElementById(closeBtn).addEventListener('click',()=>closeModal(id));document.getElementById(id).addEventListener('click',e=>{if(e.target.dataset[flag])closeModal(id)});};
@@ -294,7 +274,7 @@ function cycleCells(){
   const start=cyc.startDate?dayNumber(cyc.startDate)+(cyc.cycle||0)*30:dayNumber(today)-(day-1);
   const keyOf=n=>{const d=new Date(n*86400000);return `${d.getUTCFullYear()}-${pad(d.getUTCMonth()+1)}-${pad(d.getUTCDate())}`;};
   return order.map((id,i)=>{const f=flowers.find(x=>x.id===id)||flowers[0],n=i+1,care=careStore.days[keyOf(start+i)];
-    return{f,n,st:n>day?'locked':care&&care.completed&&care.flowerId===id?'bloomed':'received'};});
+    return{f,n,date:keyOf(start+i),st:n>day?'locked':care&&care.completed&&care.flowerId===id?'bloomed':'received'};});
 }
 function openGarden(){
   const cells=cycleCells();const bloomed=cells.filter(c=>c.st==='bloomed').length;
@@ -349,6 +329,7 @@ function revealSecret(id){
   document.getElementById('secret-left').textContent=left.length?`راهنمای بعدی: ${SECRETS[left[0]].hint}`:'همه‌ی پیام‌های مخفی رو پیدا کردی! 🏆';
   openModal('secret-modal');inkWrite(document.getElementById('secret-text'),S.text,{delay:.35});
   sound.chime([1318.5,1568,2093]);if(navigator.vibrate)navigator.vibrate([10,40,10]);
+  F&&F.syncDoor();
 }
 bindSheet('secret-modal','close-secret','closeSecret');
 const counters={};
@@ -426,8 +407,10 @@ document.getElementById('open-album').addEventListener('click',async()=>{
   const seen=new Set();const list=[...careStore.completed].reverse().filter(c=>{if(seen.has(c.flowerId))return false;seen.add(c.flowerId);return true;});
   document.getElementById('album-sub').textContent=list.length?`${faNum(list.length)} گل تا حالا شکوفا شده و لای این دفتر خشک شده.`:'هنوز هیچ گلی کامل شکوفا نشده. اولین گلی که چهار بار آب بخوره، میاد این‌جا.';
   pages.innerHTML=list.length?list.map((c,i)=>{const f=flowers.find(x=>x.id===c.flowerId);if(!f)return'';const d=new Date(c.date+'T12:00:00');
-    return `<figure class="pressed"><i class="tape"></i><img data-id="${f.id}" alt="${f.fa}" /><b>${f.fa}</b><small>${d.toLocaleDateString('fa-IR',{day:'numeric',month:'long'})}</small></figure>`;}).join(''):`<div class="pressed empty">جای اولین گل خشک‌شده‌ی تو ✿</div><div class="pressed empty">…</div>`;
-  openModal('album-modal');
+    return `<figure class="pressed" data-date="${c.date}"><i class="tape"></i><img data-id="${f.id}" alt="${f.fa}" /><b>${f.fa}</b><small>${d.toLocaleDateString('fa-IR',{day:'numeric',month:'long'})}</small></figure>`;}).join(''):`<div class="pressed empty">جای اولین گل خشک‌شده‌ی تو ✿</div><div class="pressed empty">…</div>`;
+  document.querySelector('#album-modal .album').scrollTop=0;openModal('album-modal');
+  import('./js/memories.js').then(m=>pages.querySelectorAll('figure[data-date]').forEach(fig=>{const c=list.find(x=>x.date===fig.dataset.date),f=flowers.find(x=>x.id===c.flowerId);
+    m.decorateAlbumCell(fig,c.date,{onOpen:k=>m.openMemorySheet({dateKey:k,flowerCfg:f,stage,onChange:()=>m.decorateAlbumCell(fig,k)})});})).catch(e=>console.error(e));
   if(!stage)return;const {pressedFlower}=await import('./js/herbarium.js');
   for(const img of pages.querySelectorAll('img[data-id]')){await new Promise(r=>requestAnimationFrame(r));const f=flowers.find(x=>x.id===img.dataset.id);try{img.src=pressedFlower(stage,f);}catch(e){console.error(e);}}
 });
@@ -438,14 +421,16 @@ let finaleRun=null;
 async function playFinale(){
   if(!stage)return;closeModal('garden-modal');closeModal('reward-modal');
   const {createFinale}=await import('./js/finale.js');
+  if(finaleRun)return;
   const order=cycleCells().map(c=>c.f);
   const fin=createFinale(stage,order);finaleRun=fin;
   const el=document.getElementById('finale'),name=document.getElementById('finale-name'),end=document.getElementById('finale-end');
   document.body.classList.add('finale-on');window.dispatchEvent(new Event('resize'));el.classList.add('show');end.classList.remove('show');sound.wind(10);
-  let i=0;fin.start({onFlower:(k,n)=>{name.style.opacity=0;setTimeout(()=>{name.textContent=n;name.style.opacity=1;},250);sound.chime([[523.3,587.3,659.3,784,880,1046.5][i++%6]],.035);},
-    onEnd:()=>{end.classList.add('show');sound.chime([659.3,784,987.8,1318.5]);}});
+  let i=0;return new Promise(done=>{finaleRun.done=done;fin.start({onFlower:(k,n)=>{name.style.opacity=0;setTimeout(()=>{name.textContent=n;name.style.opacity=1;},250);sound.chime([[523.3,587.3,659.3,784,880,1046.5][i++%6]],.035);},
+    onEnd:()=>{end.classList.add('show');sound.chime([659.3,784,987.8,1318.5]);done();}});});
 }
-function stopFinale(){if(!finaleRun)return;finaleRun.stop();finaleRun=null;document.getElementById('finale').classList.remove('show');document.getElementById('finale-end').classList.remove('show');document.body.classList.remove('finale-on');window.dispatchEvent(new Event('resize'));}
+function stopFinale(){if(!finaleRun)return;finaleRun.stop();finaleRun.done&&finaleRun.done();finaleRun=null;document.getElementById('finale').classList.remove('show');document.getElementById('finale-end').classList.remove('show');document.body.classList.remove('finale-on');window.dispatchEvent(new Event('resize'));
+  if(F&&F.afterFinale){const f=F.afterFinale;F.afterFinale=null;f();}}
 document.getElementById('open-finale').addEventListener('click',playFinale);
 document.getElementById('finale-skip').addEventListener('click',()=>{if(document.getElementById('finale-end').classList.contains('show'))stopFinale();else document.getElementById('finale-end').classList.add('show');});
 document.getElementById('finale-close').addEventListener('click',stopFinale);
@@ -456,7 +441,7 @@ pushState().then(s=>pushBtn.classList.toggle('on',s==='subscribed')).catch(()=>{
 pushBtn.addEventListener('click',async()=>{
   try{const s=await pushState();
     if(s==='unsupported'){showToast('این مرورگر یادآوری نداره','🔕');return;}
-    if(s==='needs-install'){showToast('اول از Share ← Add to Home Screen نصبش کن، بعد از همون آیکون بازش کن','📲',5200);return;}
+    if(s==='needs-install'){showInstallGuide();return;}
     if(s==='denied'){showToast('اعلان‌ها توی تنظیمات آیفون خاموشه','🔕',3800);return;}
     if(s==='subscribed'){await disablePush();pushBtn.classList.remove('on');showToast('یادآوری روزانه خاموش شد','🔕');return;}
     const r=await enablePush();if(r==='subscribed'){pushBtn.classList.add('on');sendTestPush().catch(()=>{});showToast('هر روز صبح خبرت می‌کنم 🌸','🔔',3400);}
@@ -478,8 +463,12 @@ let showIntro=!previewId;try{showIntro=showIntro&&localStorage.getItem(INTRO_KEY
 if(params.has('intro'))showIntro=true;
 const firstRun=params.has('cinema')||(!LS.get(FIRST_KEY)&&!previewId);
 if(firstRun)showIntro=true;
+const showBox=!previewId&&!unboxedToday(today);
+// Every seventh day the bouquet also holds the week's other flowers.
+const weekMix=!previewId&&day%7===0?cycleCells().slice(day-7,day-1).map(c=>c.f):null;
+const plants=await gardenPlants(flowers,careStore.completed).catch(()=>[]);
 try{
-  stage=createStage(document.getElementById('scene'),flower,{seed:dayNumber(today)%9973,intro:showIntro,golden:isGolden,wrap:wrapFor(),event,look,
+  stage=createStage(document.getElementById('scene'),flower,{seed:dayNumber(today)%9973,intro:showIntro||showBox,mix:weekMix,garden:plants,golden:isGolden,wrap:wrapFor(),event,look,
     note:{title:'برای نسا',sub:'روم بزن'},
     bloom:bloomFor(previewId&&params.get('water')?Number(params.get('water')):todayCare.water)});
   const hour=params.has('hour')?Number(params.get('hour')):new Date().getHours();
@@ -487,9 +476,11 @@ try{
   stage.setDroop(params.has('thirsty')?.85:droopNow());
   // Outfit for the season, the weather and special days.
   const season=seasonOf(now);
-  const outfit={scarf:season==='winter'||event==='yalda',yalda:event==='yalda',crown:event==='nowruz'};
+  const outfit={scarf:season==='winter'||event==='yalda',yalda:event==='yalda',crown:event==='nowruz',...(cycle>0?SEASON.outfitExtras:{})};
   stage.setOutfit(outfit);
-  const applyWeather=w=>{if(!w)return;stage.setWeather(w);
+  F=initFeatures({stage,flowers,flower,day,today,now,event,hour,mood,cycle,isGolden,preview:!!previewId,secondSeason:cycle>0,showBox,careStore,todayCare:()=>todayCare,
+    bloomNow:()=>bloomFor(todayCare.water),cycleCells,sound,showToast,look:()=>look,allFound:()=>Object.keys(SECRETS).every(k=>found.includes(k)),playFinale,stopFinale});
+  const applyWeather=w=>{if(!w)return;stage.setWeather(w);F.onWeather(w);
     stage.setOutfit({...outfit,umbrella:w.rain>.05&&w.snow<.05,boots:w.rain>.05,beanie:w.snow>.05,scarf:outfit.scarf||w.snow>.05||w.temp<8});
     const chip=document.getElementById('weather-chip');chip.hidden=false;chip.textContent=`${CITY.name} ${faNum(Math.round(w.temp))}° · ${w.label}`;};
   if(params.has('sun'))applyWeather({rain:0,snow:0,cloud:0,wind:.1,temp:22,label:'آفتابی'});
@@ -498,16 +489,18 @@ try{
   else if(params.has('snow'))applyWeather({rain:0,snow:1,cloud:.8,wind:.2,temp:-2,label:'برفی'});
   else fetchWeather(CITY).then(applyWeather).catch(()=>{});
   // Touch events from the scene.
-  stage.on('flower',fl=>{sound.pop();if(navigator.vibrate)navigator.vibrate(6);
+  stage.on('flower',fl=>{F.onFlower(fl);if(navigator.vibrate)navigator.vibrate(6);
     if(isGolden&&fl.head===stage.bouquet.system.flowers[0])revealSecret('golden');});
-  stage.on('nesa',kind=>{if(countTap('nesa',7))revealSecret('nesa7');else if(kind==='heart')sound.chime([1046.5,1318.5],.04);else if(kind)sound.pop();});
+  stage.on('nesa',kind=>{if(countTap('nesa',7))revealSecret('nesa7');else if(kind==='heart')sound.chime([1046.5,1318.5],.04);else if(kind)sound.pop();F.onNesa();});
   stage.on('tag',openNote);
   stage.on('bow',()=>revealSecret('bow'));
   stage.on('moon',()=>{sound.chime([2093],.03);if(countTap('moon',3))revealSecret('moon');});
-  stage.on('cat',()=>{sound.pop();if(countTap('cat',5,6000))revealSecret('cat');});
+  stage.on('cat',()=>{sound.pop();F.onCat();if(countTap('cat',5,6000))revealSecret('cat');});
   ['butterfly','bee','ladybug'].forEach(k=>stage.on(k,()=>sound.chime([1568,2093],.03)));
   stage.on('macro',on=>{document.body.classList.toggle('macro',on);if(on)showToast('برای برگشتن، روی جای خالی بزن','🔍');});
-  if(params.has('debug'))window.__stage=stage;
+  stage.on('wish',()=>sound.chime([2093,2637],.04));
+  stage.on('opening',()=>{if(navigator.vibrate)navigator.vibrate(6);});
+  if(params.has('debug')){window.__stage=stage;window.__F=F;}
   if(isGolden&&!previewId)setTimeout(()=>showToast('امروز یه گل طلایی وسط دسته‌گله! پیداش کن ✨','✨',4200),showIntro?4500:1800);
 }catch(err){console.error(err);showIntro=false;showToast('نمایش سه‌بعدی روی این دستگاه بارگذاری نشد.','⚠️');}
 document.getElementById('macro-exit').addEventListener('click',()=>stage&&stage.exitMacro());
@@ -521,18 +514,20 @@ const intro=document.getElementById('intro');
 document.getElementById('intro-open').addEventListener('click',()=>{
   intro.classList.remove('show');intro.setAttribute('aria-hidden','true');LS.set(INTRO_KEY,today);
   sound.unlock();sound.chime([659.3,784,987.8,1318.5]);if(navigator.vibrate)navigator.vibrate(15);askMotion();
-  stage&&stage.reveal({cinematic:firstRun});LS.set(FIRST_KEY,'1');
+  if(F)F.open({fresh:true,cinematic:firstRun});else stage&&stage.reveal({cinematic:firstRun});LS.set(FIRST_KEY,'1');
 });
 const cinema=document.getElementById('cinema');
 document.getElementById('cinema-go').addEventListener('click',()=>{sound.unlock();sound.wind(6);sound.chime([523.3,659.3,784],.04);
   cinema.classList.add('fade');setTimeout(()=>{cinema.classList.remove('show','fade');intro.classList.add('show');intro.setAttribute('aria-hidden','false');},1200);});
 const sceneHint=document.querySelector('.scene-hint');
 document.getElementById('scene').addEventListener('pointerdown',()=>sceneHint.classList.add('hide'),{once:true});
-window.addEventListener('load',()=>setTimeout(()=>{document.getElementById('loading').classList.add('done');
+const startUp=()=>setTimeout(()=>{document.getElementById('loading').classList.add('done');
   if(firstRun){cinema.classList.add('show');cinema.setAttribute('aria-hidden','false');}
-  else if(showIntro){intro.classList.add('show');intro.setAttribute('aria-hidden','false');}},450));
+  else if(showIntro){intro.classList.add('show');intro.setAttribute('aria-hidden','false');}
+  else F&&F.open();},450);
+if(document.readyState==='complete')startUp();else window.addEventListener('load',startUp);   // the module may finish after 'load'
 if(params.has('finale'))setTimeout(playFinale,1500);
-if('serviceWorker' in navigator){window.addEventListener('load',async()=>{try{navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!window.__dailyNesaReloaded){window.__dailyNesaReloaded=true;window.location.reload();}});const reg=await navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'});reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{});});}catch{}});}
+if('serviceWorker' in navigator){const onLoad=f=>document.readyState==='complete'?f():window.addEventListener('load',f);onLoad(async()=>{try{navigator.serviceWorker.addEventListener('controllerchange',()=>{if(!window.__dailyNesaReloaded){window.__dailyNesaReloaded=true;window.location.reload();}});const reg=await navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'});reg.update().catch(()=>{});document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reg.update().catch(()=>{});});}catch{}});}
 
 
 // ─────────── admin panel: tap the logo 8 times ───────────
@@ -560,7 +555,7 @@ function buildAdmin(){
       <input id="ad-hour" type="range" min="0" max="23" value="${cur('hour')??new Date().getHours()}">
       <div class="ad-quick">${[[8,'صبح'],[13,'ظهر'],[18,'غروب'],[23,'شب']].map(([h,l])=>`<button data-hour="${h}">${l}</button>`).join('')}</div>
       <label class="ad-label">هوا</label>${seg('weather',[['real','واقعی'],['sun','آفتابی'],['cloudy','ابری'],['rain','بارونی'],['snow','برفی']],weatherNow)}
-      <label class="ad-label">مناسبت</label>${seg('event',[['auto','خودکار'],['none','هیچ'],['yalda','یلدا'],['nowruz','نوروز']],cur('event')||'auto')}
+      <label class="ad-label">مناسبت</label>${seg('event',[['auto','خودکار'],['none','هیچ'],['yalda','یلدا'],['nowruz','نوروز'],['birthday','تولد']],cur('event')||'auto')}
       <label class="ad-label">مقدار آب (پیش‌نمایش)</label>${seg('water',[0,1,2,3,4].map(n=>[n,faNum(n)]),cur('water')??todayCare.water??0)}
       <div class="ad-checks">
         <label><input type="checkbox" id="ad-golden" ${params.has('golden')?'checked':''}> گل طلایی</label>
@@ -575,6 +570,8 @@ function buildAdmin(){
         ${btn('garden','باغ ۳۰ روزه')}${btn('album','دفتر گل‌های خشک')}${btn('finale','فیلم پایان ۳۰ روز')}${btn('info','درباره‌ی گل')}
         ${btn('style','سلیقه‌ی نسا')}${btn('share','عکس، والپیپر، AR')}${btn('cinema','شروع سینمایی')}${btn('intro','صفحه‌ی خوش‌آمد')}
       </div>
+      <h3>چیزهای تازه</h3>
+      <div class="ad-list">${F?F.adminButtons.map(([a,l])=>btn(a,l)).join(''):''}</div>
       <h3>پیام‌های مخفی</h3>
       <div class="ad-list">${Object.keys(SECRETS).map(k=>btn('secret:'+k,SECRET_NAMES[k]||k,found.includes(k)?'پیدا شده ✓':'هنوز پیدا نشده')).join('')}</div>
       <h3>دیگه</h3>
@@ -611,6 +608,7 @@ function buildAdmin(){
     if(el.querySelector('#ad-golden').checked)o.golden='1';if(el.querySelector('#ad-thirsty').checked)o.thirsty='1';return o;};
   el.addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act;
     const then=fn=>{closeAdmin();setTimeout(fn,260);};
+    if(a.startsWith('x:')&&!F)return;
     if(a==='close')closeAdmin();
     else if(a==='exit'){sessionStorage.removeItem(ADMIN_OK);location.href='/';}
     else if(a==='apply')adminGo({...sceneParams(),flower:previewId||flower.id});
@@ -626,15 +624,17 @@ function buildAdmin(){
     else if(a==='share')then(()=>document.getElementById('snap-button').click());
     else if(a==='cinema')adminGo({cinema:'1',flower:previewId||flower.id});
     else if(a==='intro')adminGo({intro:'1',flower:previewId||flower.id});
+    else if(a.startsWith('x:'))then(()=>F.run(a));
     else if(a.startsWith('secret:'))then(()=>revealSecret(a.slice(7)));
     else if(a==='push')sendTestPush().then(()=>showToast('نوتیف تست فرستاده شد','🔔')).catch(()=>showToast('اول یادآوری رو روشن کن (دکمه‌ی زنگ)','🔕',3200));
     else if(a==='macro')then(()=>{if(!stage)return;stage.macroAt(0);});
     else if(a==='day'){const n=Math.max(1,Math.min(30,Number(el.querySelector('#ad-day').value)||1));goToDay(n);}
     else if(a==='reset-intro'){localStorage.removeItem(FIRST_KEY);localStorage.removeItem(INTRO_KEY);location.href='/';}
-    else if(a==='reset-secrets'){localStorage.removeItem(SECRET_KEY);found=[];showToast('پیام‌های مخفی دوباره پنهان شدن','🤫');closeAdmin();document.getElementById('admin').remove();}
+    else if(a==='reset-secrets'){localStorage.removeItem(SECRET_KEY);found=[];F&&F.syncDoor();showToast('پیام‌های مخفی دوباره پنهان شدن','🤫');closeAdmin();document.getElementById('admin').remove();}
     else if(a==='reset-letter'){localStorage.removeItem(LETTER_READ);document.getElementById('letter-button').classList.remove('read');showToast('نامه نخونده شد','✉️');}
     else if(a==='reset-all'){if(confirm('همه‌ی داده‌ها (روزها، آب دادن‌ها، نشان‌ها، پیام‌های مخفی) پاک بشه؟ این کار برنمی‌گرده.')){Object.keys(localStorage).filter(k=>/^daily-(nesa|bloom)/.test(k)).forEach(k=>localStorage.removeItem(k));location.href='/';}}
   });
+  try{mountAdminConnect(el,{flowers,onClose:closeAdmin});}catch(e){console.error(e);}
   return el;
 }
 function goToDay(n){let cyc={};try{cyc=JSON.parse(localStorage.getItem(STORAGE_KEY)||'{}');}catch{}

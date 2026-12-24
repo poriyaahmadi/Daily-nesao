@@ -1,0 +1,16 @@
+/* Morning unboxing: drag layer and the "pull the ribbon" hint. Prefix: .ub- */
+.ub-layer{position:absolute;inset:0;z-index:6;touch-action:none;cursor:grab}
+.ub-layer:active{cursor:grabbing}
+.ub-hint{position:absolute;left:0;top:0;pointer-events:none;will-change:transform;transition:opacity .5s}
+.ub-hint.hide{opacity:0}
+.ub-pill{position:absolute;left:0;top:0;transform:translate(-50%,calc(-100% - 64px));white-space:nowrap;direction:rtl;text-align:center;
+  padding:9px 16px 8px;border-radius:20px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.22);color:#fff;
+  font:600 14px Vazirmatn,system-ui;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 8px 24px rgba(20,10,30,.25);
+  animation:ub-in .8s cubic-bezier(.2,.8,.2,1) both,ub-float 2.6s ease-in-out .8s infinite}
+.ub-pill small{display:block;font:400 10.5px Vazirmatn,system-ui;color:rgba(255,240,246,.75);margin-top:2px}
+.ub-dot{position:absolute;left:0;top:0;width:22px;height:22px;margin:-11px 0 0 -11px;border-radius:50%;
+  background:radial-gradient(circle,#fff 0 30%,rgba(241,198,216,.9) 45%,rgba(241,198,216,0) 72%);
+  animation:ub-drag 1.9s cubic-bezier(.2,.8,.2,1) infinite}
+@keyframes ub-in{from{opacity:0;transform:translate(-50%,calc(-100% - 50px)) scale(.9)}}
+@keyframes ub-float{50%{transform:translate(-50%,calc(-100% - 70px))}}
+@keyframes ub-drag{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1;transform:translate(0,0) scale(1)}70%{opacity:1;transform:translate(70px,46px) scale(.9)}100%{opacity:0;transform:translate(80px,52px) scale(.7)}}

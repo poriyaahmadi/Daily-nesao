@@ -4,6 +4,8 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1, user-scalable=no" />
   <meta name="theme-color" content="#0b080d" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="format-detection" content="telephone=no" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Daily Nesa" />
@@ -15,6 +17,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Nastaliq+Urdu:wght@400;600&display=swap" />
   <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="/css/ui13.css" />
   <title>دیلی نسا</title>
 </head>
 <body>
@@ -27,6 +30,7 @@
         <div class="day-meta"><span class="eyebrow">DAILY NESA</span><span id="day-count">DAY 01 / 30</span></div>
       </div>
       <div class="top-actions">
+        <button id="world-button" class="icon-button ui-world-button" type="button" aria-label="دنیای نسا"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="3.25"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg></button>
         <button id="sound-button" class="icon-button" type="button" aria-label="صدا"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg></button>
         <button id="push-button" class="icon-button" type="button" aria-label="یادآوری روزانه"><svg viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></svg></button>
         <button id="style-button" class="icon-button" type="button" aria-label="سلیقه‌ی نسا"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.2 0 1.8-.8 1.8-1.7 0-1.3-1.2-1.6-1.2-2.7 0-1 .8-1.6 1.9-1.6H17a4 4 0 0 0 4-4C21 6.6 17 3 12 3z"/><circle cx="7.5" cy="11" r="1.2"/><circle cx="10.5" cy="7.2" r="1.2"/><circle cx="15" cy="7.5" r="1.2"/></svg></button>
@@ -64,7 +68,7 @@
       <div class="chips-line"><span id="weather-chip" class="mini-chip" hidden></span><span id="event-chip" class="mini-chip" hidden></span></div>
       <div class="dock-actions">
         <button id="water-button" class="water-button" type="button" aria-label="از نسا بخواه به گل آب بده">
-          <span class="water-icon"><svg viewBox="0 0 32 32"><path d="M6 14h13v9a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"/><path d="M19 16l7-6"/><path d="M24.5 8.5l3 3"/><path d="M9 14a4 4 0 0 1 8 0"/></svg></span>
+          <span class="water-icon"><svg class="ui-check" viewBox="0 0 32 32" aria-hidden="true"><path d="M8.5 16.5l5 5 10-11"/></svg><svg class="ui-can" viewBox="0 0 32 32" aria-hidden="true"><path d="M6 14h13v9a3 3 0 0 1-3 3H9a3 3 0 0 1-3-3z"/><path d="M19 16l7-6"/><path d="M24.5 8.5l3 3"/><path d="M9 14a4 4 0 0 1 8 0"/></svg></span>
           <span class="water-copy"><strong id="water-button-title">نسا، به گل آب بده</strong><small id="water-button-subtitle">بذار نسا خودش از گل مراقبت کنه</small></span>
           <span id="water-dose" class="water-dose">۰ / ۴</span>
         </button>
@@ -243,6 +247,7 @@
   <script type="importmap">
     {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}
   </script>
+  <script type="module" src="/js/ui.js"></script>
   <script type="module" src="/app.js"></script>
 </body>
 </html>
