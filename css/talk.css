@@ -1,0 +1,36 @@
+/* Nesa's speech bubble (talk.js). */
+.tk-wrap{position:fixed;left:0;top:0;z-index:12;pointer-events:none;will-change:transform;visibility:hidden}
+.tk-wrap.tk-in,.tk-wrap.tk-out{visibility:visible}
+.tk-bubble{position:relative;display:grid;max-width:min(66vw,232px);padding:9px 14px 10px;border-radius:20px;pointer-events:auto;cursor:pointer;
+  direction:rtl;text-align:right;font:500 13px/1.75 'Vazirmatn',-apple-system,sans-serif;color:#33263a;
+  background:linear-gradient(170deg,#fffafc,#f6e8f0);border:1px solid rgba(255,255,255,.9);
+  box-shadow:0 10px 26px rgba(20,8,24,.38),0 2px 6px rgba(20,8,24,.18),inset 0 -2px 0 rgba(214,170,196,.35);
+  transform-origin:var(--tx,50%) calc(100% + 10px);transform:scale(.2);opacity:0}
+.tk-ghost,.tk-text{grid-area:1/1;white-space:pre-wrap;word-break:break-word}
+.tk-ghost{visibility:hidden}
+.tk-text{position:relative}
+.tk-tail{position:absolute;left:var(--tx,50%);bottom:-7px;width:16px;height:16px;margin-left:-8px;border-radius:0 0 5px 0;
+  background:linear-gradient(135deg,#f9eef4,#f4e3ec);border-right:1px solid rgba(255,255,255,.9);border-bottom:1px solid rgba(255,255,255,.9);
+  transform:rotate(45deg) skew(8deg,8deg);box-shadow:4px 4px 6px rgba(20,8,24,.16)}
+/* A tiny heart sparkle in the corner. */
+.tk-bubble::after{content:'';position:absolute;top:-5px;left:-4px;width:12px;height:12px;border-radius:50%;
+  background:radial-gradient(circle at 40% 35%,#fff,#f1c6d8 60%,#e7a6c2);box-shadow:0 2px 6px rgba(231,166,194,.6);opacity:.95}
+.tk-bubble[data-mood="tired"]::after{background:radial-gradient(circle at 40% 35%,#fff,#cfc6ef 60%,#a98ad8)}
+.tk-bubble[data-mood="missing"]::after{background:radial-gradient(circle at 40% 35%,#fff,#f6c7c7 60%,#e78f9b)}
+.tk-bubble[data-mood="calm"]::after{background:radial-gradient(circle at 40% 35%,#fff,#c9ead9 60%,#8fcbb0)}
+
+.tk-in .tk-bubble{animation:tk-pop .62s cubic-bezier(.2,.8,.2,1) forwards}
+.tk-out .tk-bubble{animation:tk-bye .32s cubic-bezier(.4,0,.6,1) forwards}
+.tk-wrap.tk-off .tk-bubble{opacity:0!important;transition:opacity .2s}
+.tk-in:not(.tk-off) .tk-bubble{transition:opacity .25s}
+@keyframes tk-pop{
+  0%{transform:scale(.2) rotate(-6deg);opacity:0}
+  45%{transform:scale(1.08) rotate(1.5deg);opacity:1}
+  68%{transform:scale(.96) rotate(-.6deg)}
+  85%{transform:scale(1.02)}
+  100%{transform:scale(1);opacity:1}}
+@keyframes tk-bye{
+  0%{transform:scale(1);opacity:1}
+  30%{transform:scale(1.05)}
+  100%{transform:scale(.3) translateY(10px);opacity:0}}
+@media (prefers-reduced-motion:reduce){.tk-in .tk-bubble{animation:none;transform:none;opacity:1}}

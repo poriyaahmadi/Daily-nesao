@@ -1,0 +1,10 @@
+{
+  "name": "daily-nesa",
+  "private": true,
+  "type": "module",
+  "description": "Daily Nesa PWA. Static site; the api/ folder holds the push-notification functions.",
+  "dependencies": {
+    "@upstash/redis": "^1.34.3",
+    "web-push": "^3.6.7"
+  }
+}

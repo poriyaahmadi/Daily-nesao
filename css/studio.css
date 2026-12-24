@@ -1,0 +1,17 @@
+.sd-root{position:fixed;inset:0;z-index:120;display:flex;flex-direction:column;background:radial-gradient(120% 70% at 50% 25%,#3a2438,#150d17 70%);opacity:0;transition:opacity .3s;color:#f6eaf3;font-family:Vazirmatn,system-ui,sans-serif}
+.sd-root.on{opacity:1}
+.sd-view{flex:1 1 40%;min-height:0;position:relative}.sd-view.full{position:fixed;inset:0 0 190px}
+.sd-view canvas{position:absolute;inset:0;display:block;touch-action:none}
+.sd-x{position:absolute;top:calc(12px + env(safe-area-inset-top));left:14px;width:42px;height:42px;border-radius:50%;border:1px solid rgba(255,255,255,.18);background:rgba(30,18,30,.6);color:#fff;font-size:16px;z-index:2}
+.sd-panel{flex:0 0 auto;max-height:56%;overflow-y:auto;padding:16px 18px calc(18px + env(safe-area-inset-bottom));background:rgba(28,18,29,.94);border-radius:24px 24px 0 0;border-top:1px solid rgba(255,255,255,.1)}
+.sd-panel h2{margin:0 0 6px;font-size:18px}.sd-panel h3{margin:12px 0 6px;font-size:12px;font-weight:500;color:#cdb6c8}
+.sd-row{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:none}.sd-row::-webkit-scrollbar{display:none}
+.sd-chip{flex:none;display:flex;align-items:center;gap:7px;min-height:40px;padding:5px 12px;border-radius:20px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:inherit;font:inherit;font-size:13px}
+.sd-chip i{width:22px;height:22px;border-radius:50%}.sd-chip.on{border-color:var(--accent,#f2a7c3);background:rgba(242,167,195,.2)}
+.sd-names{display:flex;gap:8px;margin-top:14px}.sd-names input{flex:1;min-width:0}
+.sd-panel input,.sd-panel textarea{width:100%;box-sizing:border-box;padding:10px 13px;border-radius:14px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.06);color:#fff;font:inherit;font-size:16px;resize:none}
+.sd-panel textarea{margin-top:8px}
+.sd-send{position:sticky;bottom:0;box-shadow:0 -8px 24px rgba(28,18,29,.9);width:100%;min-height:48px;margin-top:12px;border:0;border-radius:24px;background:linear-gradient(120deg,#b9497a,#7d4fb0);color:#fff;font:inherit;font-weight:700}
+.sd-note{font-size:13px;color:#cdb6c8;line-height:1.8}
+.sd-card{position:fixed;inset:auto 16px calc(18px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;padding:18px;border-radius:22px;background:rgba(28,18,29,.86);border:1px solid rgba(255,255,255,.12)}
+.sd-card p{margin:0;font:600 19px/2.1 "Noto Nastaliq Urdu",serif;overflow-wrap:anywhere}.sd-card small,.sd-card span{font-size:12px;color:#cdb6c8}.sd-bad{text-align:center;padding-top:40vh}

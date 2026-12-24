@@ -1,0 +1,65 @@
+/* Live-link extras (js/link-extras.js). Classes start with .lx- ; sheets reuse .cn-sheet from css/connect.css */
+.lx-sheet{max-height:86vh}
+.lx-q{font-family:'Noto Nastaliq Urdu',serif;font-size:19px;line-height:2.2;color:#3a2346;margin:6px 4px 10px}
+.lx-q.sm{font-size:15px;color:inherit;margin:2px 0 8px}
+.lx-sheet textarea,.lx-wish-in{width:100%;box-sizing:border-box;resize:none;padding:12px 14px;border-radius:16px;border:1px solid rgba(169,138,216,.3);background:rgba(255,255,255,.7);color:#33263a;font:inherit;font-size:15px;line-height:1.8;direction:rtl;outline:none}
+.lx-sheet textarea:focus,.lx-wish-in:focus{border-color:#e7a6c2;box-shadow:0 0 0 3px rgba(231,166,194,.2)}
+
+/* reveal: two little notes that flip in */
+.lx-reveal{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:6px 0 4px;perspective:700px}
+.lx-note{padding:12px;border-radius:14px;text-align:right;background:linear-gradient(170deg,#fffaf3,#f4e8ef);box-shadow:0 8px 22px rgba(80,40,70,.14);animation:lxFlip .8s cubic-bezier(.2,.8,.2,1) both}
+.lx-note.b{animation-delay:.18s;background:linear-gradient(170deg,#f6f1ff,#ece3f6)}
+.lx-note small{font-size:11px;color:#7b677c}
+.lx-note p{margin:4px 0 0;font-family:'Noto Nastaliq Urdu',serif;font-size:14.5px;line-height:2.1;color:#3a2346;white-space:pre-wrap;word-break:break-word}
+.lx-reveal.dark .lx-note{box-shadow:none}
+@keyframes lxFlip{from{opacity:0;transform:rotateY(70deg) translateY(10px)}to{opacity:1;transform:none}}
+.lx-arch{text-align:right;display:flex;flex-direction:column;gap:8px;margin-top:6px}
+.lx-arch-day{padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.55);border:1px solid rgba(169,138,216,.16);font-size:12.5px}
+.lx-arch-day small{font-size:10.5px;opacity:.55}.lx-arch-day b{display:block;margin:3px 0 4px;font-size:13px}
+.lx-arch-day p{margin:2px 0}.lx-arch-day i{font-style:normal;opacity:.6}
+
+/* "open when" envelopes */
+.lx-env-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:8px}
+.lx-env{position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;min-height:112px;padding:44px 8px 10px;border:0;border-radius:12px;cursor:pointer;
+  background:linear-gradient(160deg,#f6d6e2,#e3b4c9);color:#3a2346;font:inherit;box-shadow:0 8px 20px rgba(120,60,90,.18);opacity:0;transform:translateY(12px);animation:cnPop .45s cubic-bezier(.2,.8,.2,1) forwards}
+.lx-flap{position:absolute;inset:0 0 auto;height:58px;background:linear-gradient(180deg,#eebfd2,#d99ab6);clip-path:polygon(0 0,100% 0,50% 100%);transform-origin:top;transition:transform .55s cubic-bezier(.4,0,.2,1)}
+.lx-seal{position:absolute;top:36px;left:50%;transform:translateX(-50%);width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:15px;
+  background:radial-gradient(circle at 40% 35%,#d76a8f,#a3375d);box-shadow:0 3px 8px rgba(120,30,60,.35),inset 0 -2px 3px rgba(0,0,0,.2);z-index:1;transition:transform .4s,opacity .4s}
+.lx-env b{font-size:12.5px;line-height:1.5;z-index:1}.lx-env small{font-size:10px;opacity:.6;z-index:1}
+.lx-env.opened{background:linear-gradient(160deg,#f4ece8,#e6d8de)}.lx-env.opened .lx-seal{background:#cdbcc6;font-size:13px}
+.lx-env.opening .lx-seal{transform:translateX(-50%) scale(1.4);opacity:0}
+.lx-env.opening .lx-flap{transform:rotateX(180deg)}
+.lx-env.busy{pointer-events:none}
+
+/* wish lantern */
+.lx-lantern-box{display:flex;flex-direction:column;align-items:center;gap:8px;padding:4px 0 6px}
+.lx-lantern{position:relative;width:62px;height:78px;margin:8px 0 2px;border-radius:14px 14px 20px 20px/18px 18px 26px 26px;
+  background:radial-gradient(60% 55% at 50% 60%,#ffe7a8,#f6a94f 60%,#d46a3a);box-shadow:0 0 40px rgba(255,190,110,.55),0 0 90px rgba(255,160,90,.25);animation:lxBob 3s ease-in-out infinite}
+.lx-lantern i{position:absolute;left:50%;bottom:-10px;width:16px;height:12px;transform:translateX(-50%);border-radius:0 0 6px 6px;background:#8a4a2e}
+.lx-lantern:not(.up){filter:saturate(.5) brightness(.75);box-shadow:0 0 18px rgba(255,190,110,.2)}
+.lx-lantern.fly{animation:lxFly 1.6s cubic-bezier(.4,0,.6,1) forwards}
+@keyframes lxBob{50%{transform:translateY(-6px)}}
+@keyframes lxFly{to{transform:translateY(-260px) scale(.5);opacity:0}}
+.lx-wish{font-family:'Noto Nastaliq Urdu',serif;font-size:16px;line-height:2.1;color:#f7dbe7;margin:2px 0}
+.lx-wish-in{background:rgba(255,255,255,.08)!important;color:#f4e9f1!important;border-color:rgba(255,255,255,.15)!important;text-align:center}
+
+/* handwriting */
+.lx-hw-box{position:relative;min-height:120px;display:grid;place-items:center;margin:4px 0}
+.lx-hw-box canvas{display:block;width:100%;height:auto;max-height:62vh;object-fit:contain;cursor:pointer}
+.lx-hw-cap{font-size:13px;color:#6a5470;margin:4px 0 0}
+
+/* together glow on the heart button */
+.cn-heart.lx-together{box-shadow:0 0 0 2px rgba(241,198,216,.35),0 0 26px rgba(241,166,200,.55),0 8px 26px rgba(0,0,0,.35)}
+
+/* admin */
+.lx-ad-card{padding:12px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.07)}
+.lx-ad-card textarea,.lx-ad-card input[type=text]{width:100%;box-sizing:border-box;padding:10px 12px;margin:6px 0;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.06);color:inherit;font:inherit;font-size:14px;direction:rtl;outline:none;resize:vertical}
+.lx-ad-card .ad-row input{margin:0}
+.lx-ad-card .ad-seg{display:grid;grid-template-columns:repeat(3,1fr)}
+.lx-ad-card .ad-seg button{min-width:0;font-size:11.5px;padding:8px 4px}
+.lx-ad-card .lx-arch-day{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.07)}
+.lx-ad-past{margin-top:10px;font-size:12.5px}.lx-ad-past summary{cursor:pointer;opacity:.75}
+.lx-file{cursor:pointer;width:100%;box-sizing:border-box}
+.lx-hw-prev{margin:10px 0;padding:10px;border-radius:12px;background:linear-gradient(170deg,#fbf4f7,#efe3ec);display:grid;place-items:center;min-height:60px;color:#7b677c}
+.lx-hw-prev canvas{max-width:100%;height:auto;max-height:300px}
+.lx-ad-card input[type=range]{width:100%;accent-color:#f1c6d8}

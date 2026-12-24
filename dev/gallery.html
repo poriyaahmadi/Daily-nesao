@@ -1,0 +1,20 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#120f14;color:#ddd;font:11px system-ui}#g{display:grid;grid-template-columns:repeat(var(--c,6),1fr);gap:2px}figure{margin:0;text-align:center}img{width:100%;display:block}</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.169.0/examples/jsm/"}}</script>
+</head><body><div id="g"></div><script type="module">
+import * as THREE from 'three';
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {flowers} from '../js/data.js';
+import {buildBouquet} from '../js/bouquet.js';
+const q=new URLSearchParams(location.search);const only=q.get('only');const close=q.has('close');const W=Number(q.get('w')||300);
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});r.setSize(W,W*1.15);r.toneMapping=THREE.NeutralToneMapping;r.outputColorSpace=THREE.SRGBColorSpace;
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x1a161c);scene.environment=new THREE.PMREMGenerator(r).fromScene(new RoomEnvironment(),.04).texture;scene.environmentIntensity=.55;
+scene.add(new THREE.HemisphereLight(0xfff4ee,0x3a2a33,.75));const k=new THREE.DirectionalLight(0xfff0e2,2.4);k.position.set(3,7.5,5.5);scene.add(k);const rim=new THREE.DirectionalLight(0xffc6d6,1.9);rim.position.set(-2,5,-6);scene.add(rim);
+const cam=new THREE.PerspectiveCamera(30,1/1.15,.1,100);
+if(close){cam.position.set(0,4.4,5.6);cam.lookAt(0,2.45,0);document.body.style.setProperty("--c",3);}else{cam.position.set(0,3.6,9.5);cam.lookAt(0,1.75,0);}
+const list=only?flowers.filter(f=>only.split(',').includes(f.id)):flowers;
+for(const f of list){const t0=performance.now();const b=buildBouquet(f,{seed:3});const tb=performance.now()-t0;b.setBloom(Number(q.get('bloom')||.7));const t1=performance.now();for(let i=0;i<10;i++)b.setBloom(.5+i*.05);const tu=(performance.now()-t1)/10;scene.add(b.group);r.render(scene,cam);f._stat=`${Math.round(r.info.render.triangles/1000)}k tri · ${r.info.render.calls} calls · build ${tb|0}ms · bloom ${tu.toFixed(1)}ms`;
+ const fig=document.createElement('figure');fig.innerHTML=`<img src="${r.domElement.toDataURL('image/jpeg',.85)}"><figcaption>${f.id}<br>${f._stat}</figcaption>`;document.getElementById('g').appendChild(fig);
+ scene.remove(b.group);b.group.traverse(o=>{o.geometry?.dispose();});await new Promise(res=>setTimeout(res,10));}
+document.title='done';
+</script></body></html>
